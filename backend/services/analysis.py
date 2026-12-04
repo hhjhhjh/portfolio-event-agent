@@ -5,6 +5,7 @@ from functools import partial
 from backend import rag
 from backend.analysis import analyze, analyze_rag
 from backend.llm import generate, embed
+from backend.temporal import candidate_scope, evidence_reason, temporal_context, analysis_inputs
 
 
 class EventNotFound(Exception):
@@ -39,11 +40,14 @@ def run_analysis(db, settings, event_id, mode="rag", *, generate_text=None, embe
         from backend.graph import run_graph
         return run_graph(db, embed_text, generate_text, event_id)
     event = load_event(db, event_id, ready=True)
-    candidate_ids = event.pop("candidate_doc_ids")
+    scope = candidate_scope(db, event) if mode != "rag7d" else None
+    candidate_ids = scope["eligible_doc_ids"] if scope else event.get("candidate_doc_ids")
     prices = db.prices(event["ticker"], event["date"])
     if mode == "baseline":
         result = analyze(event, prices, db.filing_evidence(candidate_ids), generate_text)
-        return {**result, "review": {"verdict": "PASS", "reason": ""}}
+        return {**result, "review": {"verdict": "PASS", "reason": ""}, "chart_prices": prices,
+                "candidate_integrity": scope, "evidence_reason": evidence_reason(scope, candidate_ids) if result["evidence_status"] == "available" else evidence_reason(scope, []),
+                "temporal_context": temporal_context(event, prices)}
     if mode != "rag7d":
         raise ValueError("Unsupported analysis mode")
     # Historical evaluation path: no candidate restriction and no graph rewrite.
@@ -57,13 +61,16 @@ def ask_question(db, settings, event_id, question, *, generate_text=None, embed_
     event = load_event(db, event_id, ready=True)
     generate_text = generate_text or partial(generate, settings)
     embed_text = embed_text or partial(embed, settings=settings)
-    candidate_ids = event.pop("candidate_doc_ids")
+    scope = candidate_scope(db, event)
+    candidate_ids = scope["eligible_doc_ids"]
+    event, _ = analysis_inputs(event, [])
     chunks = rag.select_chunks(db.search_chunks(event["ticker"], event["date"],
-        embed_text(f"{event['ticker']} {question}"), rag.SEARCH_K), candidate_ids)
+        embed_text(f"{event['ticker']} {question}"), rag.SEARCH_K), candidate_ids) if candidate_ids else []
+    context = {"candidate_integrity": scope, "evidence_reason": evidence_reason(scope, chunks)}
     if not chunks:
-        return {"question": question, "answerable": False, "model": None, "evidence": [],
+        return {**context, "question": question, "answerable": False, "model": None, "evidence": [],
                 "number_check": {"total": 0, "matched": 0},
-                "answer": "이 사건에는 급변일 개장 전에 새로 접수된 공시가 없어 답할 근거가 없습니다."}
+                "answer": "현재 연결된 자료에서 분석 조건을 충족하는 공시 근거를 확인하지 못했습니다. 누락된 자료가 있을 수 있습니다."}
     prompt = rag.build_qa_prompt(event, question, chunks)
     draft = generate_text(prompt, schema=rag.QA_SCHEMA)
     parsed = rag.parse_qa(draft.text, chunks, event)
@@ -75,7 +82,7 @@ def ask_question(db, settings, event_id, question, *, generate_text=None, embed_
         if retried["answerable"] or not parsed["answerable"]:
             parsed = retried
     cited = set(parsed["cited_chunk_ids"])
-    return {"question": question, "answerable": parsed["answerable"], "answer": parsed["answer"], "model": draft.model,
+    return {**context, "question": question, "answerable": parsed["answerable"], "answer": parsed["answer"], "model": draft.model,
             "number_check": parsed["number_check"], "dropped": parsed["dropped"],
             "dropped_texts": parsed.get("dropped_texts", []),
             "evidence": [{"chunk_id": c["chunk_id"], "doc_id": c["doc_id"], "document_key": c["document_key"],

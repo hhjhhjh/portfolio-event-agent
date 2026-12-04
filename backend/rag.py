@@ -65,12 +65,12 @@ def event_facts(event: dict) -> list[str]:
     """LLM에 넘길 수치. 단위를 붙여서 준다 (LLM이 계산하거나 단위를 바꾸지 않게)"""
     lines = [f"종목: {event['ticker']}", f"급변일: {event['date']}"]
     weight = _pct(event.get("holding_weight"), 100)
-    if weight: lines.append(f"보유 비중: {weight.lstrip('+')}")
+    if weight: lines.append(f"13F 기반 보유 비중: {weight.lstrip('+')}")
     for key, label in (("ret", "당일 수익률"), ("mkt_ret", "시장(IVV) 수익률"), ("abn_ret", "시장 대비 초과 수익률")):
         value = _pct(event.get(key))
         if value: lines.append(f"{label}: {value}")
     contrib = _num(event.get("contribution"))
-    if contrib is not None: lines.append(f"포트폴리오 기여도: {contrib:+.1f}bp")
+    if contrib is not None: lines.append(f"포트폴리오 추정 기여도: {contrib:+.1f}bp")
     return lines
 
 
@@ -85,6 +85,8 @@ def excerpt(chunk: dict, limit: int = EXCERPT_CHARS) -> str:
 
 
 def build_prompt(event: dict, prices: list[dict], chunks: list[dict]) -> str:
+    from backend.temporal import analysis_inputs
+    event, prices = analysis_inputs(event, prices)
     facts = "\n".join(f"- {line}" for line in event_facts(event))
     price_lines = "\n".join(f"- {p['date']}: {p['value']}" for p in prices) or "- (없음)"
     blocks = []
@@ -115,7 +117,7 @@ def build_prompt(event: dict, prices: list[dict], chunks: list[dict]) -> str:
         "text는 반드시 한국어 문장으로 쓰세요. 영어 원문을 그대로 옮기지 마세요 (회사명, 제품명, 금액 표기만 원문 유지). "
         "billion, million을 억이나 조로 바꾸지 마세요.\n"
         "cause_type이 filing이 아니면 points는 빈 배열로 두세요.\n\n"
-        f"[수치]\n{facts}\n\n[급변일 전후 주가]\n{price_lines}\n\n[공시 발췌]\n{evidence}\n"
+        f"[수치]\n{facts}\n\n[급변일 종가까지의 주가]\n{price_lines}\n\n[공시 발췌]\n{evidence}\n"
     )
 
 
@@ -241,6 +243,8 @@ QA_SCHEMA = {
 
 def build_qa_prompt(event: dict, question: str, chunks: list[dict]) -> str:
     """사건을 고른 상태에서 사용자가 묻는 질문에 그 사건의 공시 조각만으로 답하게 하는 프롬프트"""
+    from backend.temporal import analysis_inputs
+    event, _ = analysis_inputs(event, [])
     facts = "\n".join(f"- {line}" for line in event_facts(event))
     evidence = "\n\n".join(
         f"[{n}] 문서 {c.get('document_key', '')} / 섹션 {c.get('section_title', '')} / 공시 {c.get('doc_id', '')}\n{chunk_body(c)[:MAX_CHUNK_CHARS]}"
@@ -291,10 +295,10 @@ def no_evidence_result(event: dict) -> dict:
     market_like = (ret is not None and mkt is not None and abn is not None
                    and ret * mkt > 0 and abs(abn) < 0.5 * abs(ret))
     if market_like:
-        summary = (f"{NO_EVIDENCE}. 급변일 개장 전에 새로 접수된 공시가 없습니다. "
+        summary = (f"{NO_EVIDENCE}. 현재 연결된 자료에서 분석 조건에 맞는 공시 근거를 확인하지 못했습니다. 자료가 누락됐을 수 있습니다. "
                    f"당일 수익률 {_pct(ret)} 중 시장(IVV) 수익률이 {_pct(mkt)}로, 시장 전체 움직임과 같은 방향입니다.")
         return {"cause_type": "market", "summary": summary, "cited_chunk_ids": [], "parsed": True, "number_check": {"total": 0, "matched": 0}}
-    summary = f"{NO_EVIDENCE}. 급변일 개장 전에 새로 접수된 공시(8-K)가 없어 원인을 제시하지 않습니다."
+    summary = f"{NO_EVIDENCE}. 현재 연결된 자료에서 분석 조건에 맞는 공시 근거를 확인하지 못했습니다. 자료가 누락됐을 수 있어 원인을 제시하지 않습니다."
     if ret is not None and mkt is not None and abn is not None:
         summary += (f" 당일 수익률 {_pct(ret)} 가운데 시장(IVV) 수익률은 {_pct(mkt)}, 시장 대비 초과 수익률은 {_pct(abn)}로, "
                     "시장 움직임만으로는 설명되지 않습니다.")

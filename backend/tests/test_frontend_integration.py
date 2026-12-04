@@ -32,6 +32,7 @@ def screen(monkeypatch):
         "source_url": "https://www.sec.gov/example", "score": 0.9,
     }
     db = MagicMock()
+    db.filing_metadata.return_value = {"doc-1": {"ticker": "NVDA", "accepted_at": "2026-08-26T16:00:00-04:00"}}
     db.events.return_value = [event]
     db.event.side_effect = lambda _: deepcopy(event)
     db.prices.return_value = [

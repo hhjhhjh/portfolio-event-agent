@@ -26,9 +26,10 @@ def rag_api(monkeypatch):
     )
     monkeypatch.setitem(sys.modules, "backend.rag", functions)
     db = Mock()
+    db.filing_metadata.return_value = {"doc-1": {"ticker": "ABC", "accepted_at": "2026-08-26T16:00:00-04:00"}}
     db.event.return_value = {
         "id": "event-1", "ticker": "ABC", "date": date(2026, 8, 27),
-        "event_status": "ready", "candidate_doc_ids": ["unrelated"],
+        "event_status": "ready", "candidate_doc_ids": ["doc-1"],
         "holding_weight": 0.062489, "contribution": 54.6, "contrib_bp": 54.6,
         "ret": 8.7379, "abn_ret": 8.0753, "mkt_ret": 0.6626,
     }
