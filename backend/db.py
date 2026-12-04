@@ -20,6 +20,7 @@ REQUIRED_COLUMN_KEYS = {
     "prices": ("ticker", "date", "value"),
     "filings": ("id", "title", "url"),
 }
+OPTIONAL_EVENT_COLUMNS = ("quarter", "shock_rule")
 KNOWN_EVENT_COLUMNS = ("event_status", "candidate_doc_ids")
 RETURN_COLUMNS = ("ret", "abn_ret", "mkt_ret")
 
@@ -113,7 +114,7 @@ class Database:
                 if field not in table.c:
                     raise DatabaseSchemaError(f"DB에서 events.{field} 컬럼을 찾을 수 없습니다.")
                 columns[field] = table.c[field]
-            for field in RETURN_COLUMNS:
+            for field in (*RETURN_COLUMNS, *OPTIONAL_EVENT_COLUMNS):
                 if field in table.c:
                     columns[field] = table.c[field]
         return columns
@@ -161,6 +162,8 @@ class Database:
                 func.max(columns["date"])).where(*filters)).one()
             tickers = connection.execute(select(columns["ticker"]).where(ready).distinct()
                                          .order_by(columns["ticker"])).scalars().all()
+            dataset = connection.execute(select(func.min(columns["date"]), func.max(columns["date"])).where(ready)).one()
+            rules = connection.execute(select(columns["shock_rule"]).where(ready).distinct().order_by(columns["shock_rule"])).scalars().all() if "shock_rule" in columns else []
             key = columns.get(sort)
             if key is None:
                 raise DatabaseSchemaError("요청한 정렬에 필요한 컬럼이 없습니다.")
@@ -169,7 +172,8 @@ class Database:
                 if name != "candidate_doc_ids")).where(*filters).order_by(order.nulls_last(), columns["id"])
             rows = connection.execute(statement.limit(limit).offset(offset)).mappings()
             return {"items": [_public_event(dict(r)) for r in rows], "total": summary[0],
-                    "start_date": summary[1], "end_date": summary[2], "tickers": tickers, "source": "database"}
+                    "start_date": summary[1], "end_date": summary[2], "tickers": tickers, "source": "database",
+                    "dataset_start_date": dataset[0], "dataset_end_date": dataset[1], "selection_rules": rules}
 
     def prices(self, ticker: str, event_date: date | datetime) -> list[dict]:
         if not isinstance(ticker, str) or not isinstance(event_date, date):
@@ -227,13 +231,15 @@ class Database:
         return evidence
 
     def filing_metadata(self, doc_ids: list[str]) -> dict[str, dict]:
-        """Display metadata only; does not alter retrieval or candidate selection."""
+        """Read identity and aware acceptance time for candidate eligibility and display."""
         if not doc_ids:
             return {}
         with self.engine.connect() as connection:
             columns = self._columns(connection, "filings")
             table = columns["id"].table
-            fields = [columns["id"].label("id")]
+            fields = [columns["id"].label("id"), columns["title"].label("title")]
+            if "ticker" in table.c:
+                fields.append(table.c.ticker.label("ticker"))
             if "accepted_et" in table.c:
                 fields.append(table.c.accepted_et.label("accepted_at"))
             form = next((name for name in ("form_type", "form") if name in table.c), None)
@@ -249,9 +255,53 @@ class Database:
                 accepted = row.get("accepted_at")
                 result[str(row["id"])] = {
                     "accepted_at": accepted.isoformat() if isinstance(accepted, (date, datetime)) else accepted,
-                    "filing_type": row.get("filing_type"),
+                    "filing_type": row.get("filing_type"), "ticker": row.get("ticker"), "title": row["title"],
                 }
             return result
+
+    def holding_context(self, event):
+        from backend.temporal import event_day, accepted_time, filing_window, NEW_YORK
+        from backend.sec_metadata import verification_metadata
+        day = event_day(event["date"])
+        unavailable = {"status": "unverified", "period": None, "filed": None, "accession": None,
+                       "accepted_at": None, "source_url": None, "weight_basis": "unverified"}
+        with self.engine.connect() as connection:
+            try:
+                table = Table("holdings", MetaData(), schema=self.settings.database_schema,
+                              autoload_with=connection, resolve_fks=False)
+            except NoSuchTableError:
+                return unavailable
+            if not all(k in table.c for k in ("ticker", "quarter", "period", "filed", "accession", "weight")):
+                return unavailable
+            tickers = ["GOOGL", "GOOG"] if event["ticker"] == "GOOGL" else [event["ticker"]]
+            statement = select(*(table.c[k] for k in ("ticker", "quarter", "period", "filed", "accession", "weight"))).where(table.c.ticker.in_(tickers))
+            if event.get("quarter"):
+                statement = statement.where(table.c.quarter == event["quarter"])
+            else:
+                statement = statement.where(table.c.filed <= day).order_by(table.c.filed.desc())
+            rows = list(connection.execute(statement).mappings())
+        if not rows:
+            return unavailable
+        first = rows[0]
+        rows = [r for r in rows if r["quarter"] == first["quarter"]]
+        known = verification_metadata()["holdings"].get(str(first["accession"]), {})
+        accepted = accepted_time(known.get("accepted_at"))
+        # Before open is sufficient for any closing time; same-day times without evidence stay unverified.
+        if accepted and accepted.astimezone(NEW_YORK).date() < day:
+            status = "verified_before_event"
+        elif accepted and accepted.astimezone(NEW_YORK).date() == day and accepted < filing_window(day)[1]:
+            status = "verified_before_event"
+        elif accepted:
+            status = "unverified_close_time"
+        else:
+            status = "filed_date_only" if event_day(first["filed"]) < day else "unverified_same_day"
+        direct = sum(float(r["weight"] or 0) for r in rows if r["ticker"] == event["ticker"])
+        combined = sum(float(r["weight"] or 0) for r in rows)
+        value = event.get("holding_weight")
+        basis = "unverified" if value is None else "ticker" if abs(float(value)-direct) <= 1e-6 else "alphabet_combined" if event["ticker"] == "GOOGL" and abs(float(value)-combined) <= 1e-6 else "weight_mismatch"
+        return {"status": status, "period": str(first["period"]), "filed": str(first["filed"]),
+                "accession": str(first["accession"]), "accepted_at": known.get("accepted_at"),
+                "source_url": known.get("source_url"), "weight_basis": basis}
 
     def search_chunks(
         self, ticker: str, reaction_date: date, qvec: list[float], k: int,

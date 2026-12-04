@@ -31,6 +31,7 @@ class EventRow(BaseModel):
     ticker: str
     date: date
     event_status: str
+    quarter: str | None = None
     holding_weight: float | None = None
     contribution: float | None = None
     contrib_bp: float | None = None
@@ -46,6 +47,9 @@ class EventPage(BaseModel):
     start_date: date | None
     end_date: date | None
     source: str
+    dataset_start_date: date | None = None
+    dataset_end_date: date | None = None
+    selection_rules: list[str] = Field(default_factory=list)
 
 
 class PricePoint(BaseModel):
@@ -71,6 +75,7 @@ class Evidence(BaseModel):
     cited: bool
     filing_type: str | None = None
     accepted_at: str | None = None
+    title: str | None = None
 
 
 class FilingRow(BaseModel):
@@ -89,7 +94,54 @@ class Review(BaseModel):
     reason: str = ""
 
 
-class ResultMetadata(BaseModel):
+class CandidateIssue(BaseModel):
+    doc_id: str | None
+    reason: str
+    accepted_at: str | None = None
+
+
+class CandidateIntegrity(BaseModel):
+    status: str
+    eligible_doc_ids: list[str]
+    candidate_count: int
+    issues: list[CandidateIssue]
+    window_start: str
+    window_end_exclusive: str
+
+
+class TemporalContext(BaseModel):
+    contract_version: str
+    timezone: str
+    analysis_as_of: str
+    analysis_basis: str
+    window_start: str
+    window_end_exclusive: str
+    analysis_price_start: str | None
+    analysis_price_end: str | None
+    analysis_price_count: int
+    chart_price_count: int
+    post_event_price_count: int
+    limitation: str
+
+
+class HoldingContext(BaseModel):
+    status: str
+    period: str | None = None
+    filed: str | None = None
+    accession: str | None = None
+    accepted_at: str | None = None
+    source_url: str | None = None
+    weight_basis: str = "unverified"
+
+
+class IntegrityMetadata(BaseModel):
+    candidate_integrity: CandidateIntegrity | None = None
+    temporal_context: TemporalContext | None = None
+    holding_context: HoldingContext | None = None
+    evidence_reason: str | None = None
+
+
+class ResultMetadata(IntegrityMetadata):
     execution_mode: Literal["demo", "live"]
     source: str
     provider: str
@@ -101,6 +153,8 @@ class ResultMetadata(BaseModel):
 class AnalysisResponse(ResultMetadata):
     event: EventRow
     prices: list[PricePoint]
+    chart_prices: list[PricePoint] = Field(default_factory=list)
+    analysis_prices: list[PricePoint] = Field(default_factory=list)
     mode: Literal["rag", "baseline"]
     evidence_status: Literal["available", "insufficient"]
     cause_type: Literal["filing", "market", "unknown"]
@@ -144,7 +198,7 @@ class ModelsResponse(BaseModel):
     notice: str
 
 
-class FilingsResponse(BaseModel):
+class FilingsResponse(IntegrityMetadata):
     items: list[FilingRow]
     window_start: str
     window_end_exclusive: str

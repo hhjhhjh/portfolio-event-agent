@@ -232,3 +232,6 @@ test-results/
 
 # Local review records
 /docs/superpowers/
+
+# Local database exports
+/local_data/

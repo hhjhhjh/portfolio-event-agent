@@ -26,6 +26,7 @@ def pipeline():
         "score": 0.9,
     }
     db = Mock()
+    db.filing_metadata.return_value = {"doc-1": {"ticker": "ABC", "accepted_at": "2026-08-26T16:00:00-04:00"}}
     db.event.side_effect = lambda _: deepcopy(event)
     db.prices.return_value = []
     db.search_chunks.return_value = [chunk]

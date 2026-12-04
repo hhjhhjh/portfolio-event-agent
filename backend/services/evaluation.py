@@ -55,7 +55,7 @@ def summary():
     return {"source": "original_fine_archive", "events": len({r["event_id"] for r in analyses}),
             "systems": systems, "qa": qa,
             "limitations": ["기존 팀 프로젝트에서 저장한 평가이며 이번 작업에서 재실행하지 않았습니다.",
-                "본 평가는 LangGraph 재작성 흐름을 추가하기 전 결과입니다.",
+                "본 평가는 LangGraph 재작성과 미래 주가 차단·공시 적격성 통일 이전의 저장 결과입니다.",
                 "평가 라벨은 자동 생성된 초안이며 사람이 확정한 정답이 아닙니다.",
                 "후보 공시 필터와 평가 라벨은 같은 후보 데이터에 의존하므로 독립적인 검색 성능 검증이 아닙니다.",
                 "금액·비율의 인용 일치는 전체 분석의 정확도를 뜻하지 않습니다.",

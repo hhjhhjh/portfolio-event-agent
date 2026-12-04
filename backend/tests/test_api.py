@@ -38,7 +38,7 @@ def api():
             "CREATE TABLE prices (symbol TEXT, trade_day DATE, closing_value NUMERIC)"
         )
         connection.exec_driver_sql("""CREATE TABLE filings (
-            document_key TEXT PRIMARY KEY, caption TEXT, source TEXT, body TEXT
+            document_key TEXT PRIMARY KEY, caption TEXT, source TEXT, body TEXT, ticker TEXT, accepted_et TEXT
         )""")
         connection.exec_driver_sql(
             "INSERT INTO events VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -55,9 +55,9 @@ def api():
              ("ABC", "2025-01-13", 91), ("XYZ", "2025-01-13", 999)],
         )
         connection.exec_driver_sql(
-            "INSERT INTO filings VALUES (?, ?, ?, ?)",
+            "INSERT INTO filings VALUES (?, ?, ?, ?, ?, ?)",
             ("doc-1", "ABC 8-K", "https://www.sec.gov/example",
-             "An announcement. " + "x" * 1500 + " END OF FULL TEXT"),
+             "An announcement. " + "x" * 1500 + " END OF FULL TEXT", "ABC", "2025-01-09T16:00:00-05:00"),
         )
         for field in ("ret", "abn_ret", "mkt_ret"):
             connection.exec_driver_sql(f"ALTER TABLE events ADD COLUMN {field} NUMERIC")
@@ -93,7 +93,8 @@ def test_analyze_uses_prices_precomputed_metrics_and_existing_filings(api):
         "id": "doc-1", "title": "ABC 8-K", "url": "https://www.sec.gov/example",
     }]
     prompt = generate.call_args_list[0].args[0]
-    assert all(value in prompt for value in ("100.0", "95.0", "91.0", "An announcement."))
+    assert all(value in prompt for value in ("100.0", "95.0", "An announcement."))
+    assert "91.0" not in prompt  # Future prices stay in the response chart only.
     assert all(value not in prompt for value in (
         "999", "missing", "END OF FULL TEXT", "unrelated payload",
     ))

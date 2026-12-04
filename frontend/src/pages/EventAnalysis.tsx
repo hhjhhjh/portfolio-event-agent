@@ -1,3 +1,8 @@
+import { displayDate, displayEastern } from "../utils/dates";
+import {
+  AnalysisConditions,
+  EvidenceStatus,
+} from "../components/AnalysisConditions";
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
@@ -57,6 +62,7 @@ function AnalysisResult({ result }: { result: Analysis }) {
           {result.review?.reason}
         </Notice>
       )}
+      <EvidenceStatus reason={result.evidence_reason} />
       <CitedText
         text={result.analysis}
         items={result.evidence}
@@ -87,7 +93,11 @@ function AnalysisResult({ result }: { result: Analysis }) {
         </div>
         <div>
           <span>검토 모델</span>
-          <strong>{result.review?.verdict ?? "검토 결과 없음"}</strong>
+          <strong>
+            {result.evidence_status === "insufficient"
+              ? "근거 부족 · 검토 결과 적용 보류"
+              : (result.review?.verdict ?? "검토 결과 없음")}
+          </strong>
         </div>
         <div>
           <span>재작성</span>
@@ -188,7 +198,7 @@ function EventWorkspace({ id }: { id: string }) {
             <Link to="/">이벤트 탐색</Link>
             <span>/</span>
             <span>
-              {data.ticker} · {data.date}
+              {data.ticker} · {displayDate(data.date)}
             </span>
           </div>
           <div className="page-heading">
@@ -199,7 +209,8 @@ function EventWorkspace({ id }: { id: string }) {
                 분석
               </h1>
               <p>
-                {data.date} · 공시 근거와 주가 변동의 관련 가능성을 검토합니다.
+                {displayDate(data.date)} · 공시 근거와 주가 변동의 관련 가능성을
+                검토합니다.
               </p>
             </div>
             <Link
@@ -212,11 +223,11 @@ function EventWorkspace({ id }: { id: string }) {
           </div>
           <div className="metrics-strip">
             {[
-              ["보유 비중", data.holding_weight, "weight"],
+              ["13F 기반 보유 비중", data.holding_weight, "weight"],
               ["당일 수익률", data.ret, "percent"],
               ["시장 수익률 · IVV", data.mkt_ret, "percent"],
               ["초과 수익률", data.abn_ret, "percent"],
-              ["포트폴리오 기여도", data.contrib_bp, "bp"],
+              ["포트폴리오 추정 기여도", data.contrib_bp, "bp"],
             ].map(([label, value, kind]) => (
               <div key={String(label)}>
                 <span>{label}</span>
@@ -254,6 +265,12 @@ function EventWorkspace({ id }: { id: string }) {
               />
             )}
           </section>
+          {filings.data && (
+            <section className="surface">
+              <AnalysisConditions data={filings.data} />
+              <EvidenceStatus reason={filings.data.evidence_reason} />
+            </section>
+          )}
           <section className="surface analysis-section">
             <div className="section-heading">
               <div>
@@ -348,9 +365,9 @@ function EventWorkspace({ id }: { id: string }) {
             {filings.data && (
               <>
                 <p className="muted small">
-                  {filings.data.window_start} 이상 ~{" "}
-                  {filings.data.window_end_exclusive} 미만 · 뉴욕시간 · 후보
-                  공시 제한
+                  {displayEastern(filings.data.window_start)} 이상 ~{" "}
+                  {displayEastern(filings.data.window_end_exclusive)} 미만 ·
+                  뉴욕시간 · 후보 공시 제한
                 </p>
                 {filings.data.items.length ? (
                   filings.data.items.map((f) => (
@@ -369,7 +386,10 @@ function EventWorkspace({ id }: { id: string }) {
                     </p>
                   ))
                 ) : (
-                  <p className="muted">후보 공시가 없습니다.</p>
+                  <p className="muted">
+                    표시할 적격 공시가 없습니다. 분석 조건과 데이터 검증 상태를
+                    확인하세요.
+                  </p>
                 )}
               </>
             )}

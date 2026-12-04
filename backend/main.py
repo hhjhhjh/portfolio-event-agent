@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 from backend.analysis import analyze, analyze_rag, rag_functions
+from backend.temporal import candidate_scope, analysis_inputs, evidence_reason
 from backend.config import Settings
 from backend.db import Database, DatabaseConfigurationError, DatabaseSchemaError
 from backend.llm import Generation, LLMConfigurationError, LLMError, embed, generate
@@ -103,23 +104,29 @@ def create_app(settings: Settings | None = None, *, database: Database | None = 
             raise HTTPException(
                 409, f"이벤트 계산이 완료되어야 분석할 수 있습니다. 현재 상태는 {event['event_status']}입니다."
             )
-        candidate_ids = event.pop("candidate_doc_ids")
+        scope = candidate_scope(db, event)
+        candidate_ids = scope["eligible_doc_ids"]
+        event, _ = analysis_inputs(event, [])
         prices = db.prices(event["ticker"], event["date"])
         if mode == "rag":
             functions = rag_functions()
             query = functions.build_query(event)
-            vector = embed_text(query)
+            vector = embed_text(query) if candidate_ids else None
             # rag.py 에 select_chunks 가 있으면 넉넉히 검색한 뒤 이 사건의 후보 공시 조각만 남김
             select = getattr(functions, "select_chunks", None)
             count = getattr(functions, "SEARCH_K", 5) if callable(select) else 5
-            chunks = db.search_chunks(event["ticker"], event["date"], vector, count)
+            chunks = db.search_chunks(event["ticker"], event["date"], vector, count) if candidate_ids else []
             if callable(select):
                 chunks = select(chunks, candidate_ids)
+            else:
+                chunks = [c for c in chunks if str(c["doc_id"]) in candidate_ids]
             doc_ids = list(dict.fromkeys(chunk["doc_id"] for chunk in chunks))
             filings = db.filing_evidence(doc_ids)
-            return analyze_rag(event, prices, chunks, filings, generate_text, functions)
+            return {**analyze_rag(event, prices, chunks, filings, generate_text, functions),
+                    "candidate_integrity": scope, "evidence_reason": evidence_reason(scope, chunks)}
         filings = db.filing_evidence(candidate_ids)
-        return analyze(event, prices, filings, generate_text)
+        return {**analyze(event, prices, filings, generate_text), "candidate_integrity": scope,
+                "evidence_reason": evidence_reason(scope, filings)}
 
     return app
 

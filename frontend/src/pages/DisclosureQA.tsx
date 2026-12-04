@@ -1,3 +1,5 @@
+import { displayDate, displayEastern } from "../utils/dates";
+import { EvidenceStatus } from "../components/AnalysisConditions";
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -102,7 +104,7 @@ function QuestionWorkspace({ id }: { id: string }) {
           >
             {events.data?.items.map((e) => (
               <option value={e.id} key={e.id}>
-                {e.ticker} · {e.date}
+                {e.ticker} · {displayDate(e.date)}
               </option>
             ))}
           </select>
@@ -117,11 +119,12 @@ function QuestionWorkspace({ id }: { id: string }) {
         />
         {filings.data && (
           <p className="muted small">
-            뉴욕시간 {filings.data.window_start} 이상 ~{" "}
-            {filings.data.window_end_exclusive} 미만 접수 · 후보 공시{" "}
-            {filings.data.items.length}건 표시
+            뉴욕시간 {displayEastern(filings.data.window_start)} 이상 ~{" "}
+            {displayEastern(filings.data.window_end_exclusive)} 미만 접수 · 후보
+            공시 {filings.data.items.length}건 표시
           </p>
         )}
+        <EvidenceStatus reason={filings.data?.evidence_reason} />
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -215,6 +218,7 @@ function QuestionWorkspace({ id }: { id: string }) {
                   : (answer.model ?? "모델 미호출")}
               </span>
             </div>
+            <EvidenceStatus reason={answer.evidence_reason} />
             <CitedText
               text={answer.answer}
               items={answer.evidence}

@@ -71,3 +71,44 @@ it("renders Markdown without executing raw HTML or model links", () => {
   expect(document.querySelector("img")).toBeNull();
   expect(screen.queryByRole("link", { name: "이동" })).not.toBeInTheDocument();
 });
+
+it("groups documents without renumbering citations and renders long analysis completely", () => {
+  const grouped = items.map((item) => ({
+    ...item,
+    title: "분기 실적 발표",
+    accepted_at: "2026-08-26T20:21:19Z",
+  }));
+  const lastLine = "마지막 분석 문장입니다 [1].";
+  render(
+    <>
+      <CitedText
+        text={`${"긴 금융 분석 문단입니다.\n\n".repeat(100)}${lastLine}`}
+        items={grouped}
+        prefix="long"
+      />
+      <EvidencePanel items={grouped} prefix="long" />
+    </>,
+  );
+  expect(
+    screen.getAllByRole("heading", { name: "분기 실적 발표" }),
+  ).toHaveLength(1);
+  expect(
+    screen.getByText("접수 2026.08.26 16:21:19 ET · 2개 발췌"),
+  ).toBeInTheDocument();
+  expect(screen.getByText(/마지막 분석 문장입니다/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("link", { name: "인용 근거 1 확인" }));
+  expect(document.activeElement).toHaveAttribute("id", "long-evidence-1");
+  expect(document.getElementById("long-evidence-2")).toHaveTextContent(
+    "검색됨 · 미인용",
+  );
+});
+
+it("does not render unmeasured or insufficient validation as passed", () => {
+  render(
+    <>
+      <ValidationBadge status="unavailable" />
+      <ValidationBadge status="insufficient" />
+    </>,
+  );
+  expect(screen.queryByText("검토 통과")).not.toBeInTheDocument();
+});

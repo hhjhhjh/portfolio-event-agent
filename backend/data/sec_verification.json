@@ -1,0 +1,116 @@
+{
+  "checked_on": "2026-12-05",
+  "scope": "Public SEC index metadata only; not a database export or ingestion source.",
+  "holdings": {
+    "0001193125-25-278769": {
+      "accepted_at": "2025-11-13T06:45:03-05:00",
+      "period": "2025-09-30",
+      "filed": "2025-11-13",
+      "form": "13F-HR",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1441689/000119312525278769/0001193125-25-278769-index.htm"
+    },
+    "0001193125-26-049826": {
+      "accepted_at": "2026-02-13T07:15:04-05:00",
+      "period": "2025-12-31",
+      "filed": "2026-02-13",
+      "form": "13F-HR",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1441689/000119312526049826/0001193125-26-049826-index.htm"
+    },
+    "0001193125-26-220193": {
+      "accepted_at": "2026-05-12T20:03:50-04:00",
+      "period": "2026-03-31",
+      "filed": "2026-05-13",
+      "form": "13F-HR",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1441689/000119312526220193/0001193125-26-220193-index.htm"
+    },
+    "0001193125-26-345356": {
+      "accepted_at": "2026-08-11T20:22:46-04:00",
+      "period": "2026-06-30",
+      "filed": "2026-08-12",
+      "form": "13F-HR",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1441689/000119312526345356/0001193125-26-345356-index.htm"
+    }
+  },
+  "missing_candidates": {
+    "0000019617-25-001100": {
+      "ticker": "JPM",
+      "accepted_at": "2025-12-08T06:30:37-05:00",
+      "form": "8-K",
+      "items": [
+        "5.02"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/19617/000001961725001100/0000019617-25-001100-index.htm"
+    },
+    "0001628280-26-001915": {
+      "ticker": "JPM",
+      "accepted_at": "2026-01-13T10:09:19-05:00",
+      "form": "8-K",
+      "items": [
+        "7.01",
+        "9.01"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/19617/000162828026001915/0001628280-26-001915-index.htm"
+    },
+    "0000019617-26-000052": {
+      "ticker": "JPM",
+      "accepted_at": "2026-01-22T16:30:18-05:00",
+      "form": "8-K",
+      "items": [
+        "5.02"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/19617/000001961726000052/0000019617-26-000052-index.htm"
+    },
+    "0001193125-26-019450": {
+      "ticker": "JPM",
+      "accepted_at": "2026-01-22T16:15:33-05:00",
+      "form": "8-K",
+      "items": [
+        "8.01",
+        "9.01"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/19617/000119312526019450/0001193125-26-019450-index.htm"
+    },
+    "0001193125-26-039427": {
+      "ticker": "JPM",
+      "accepted_at": "2026-02-05T16:17:31-05:00",
+      "form": "8-K",
+      "items": [
+        "8.01",
+        "9.01"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/19617/000119312526039427/0001193125-26-039427-index.htm"
+    },
+    "0001193125-26-232707": {
+      "ticker": "LLY",
+      "accepted_at": "2026-05-20T16:30:32-04:00",
+      "form": "8-K",
+      "items": [
+        "8.01",
+        "9.01"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/59478/000119312526232707/0001193125-26-232707-index.htm"
+    },
+    "0001628280-26-063820": {
+      "ticker": "TSLA",
+      "accepted_at": "2026-09-29T16:38:50-04:00",
+      "form": "8-K",
+      "items": [
+        "1.01",
+        "1.02",
+        "2.03",
+        "9.01"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026063820/0001628280-26-063820-index.htm"
+    },
+    "0001628280-26-066738": {
+      "ticker": "TSLA",
+      "accepted_at": "2026-10-21T16:41:42-04:00",
+      "form": "8-K",
+      "items": [
+        "2.02",
+        "9.01"
+      ],
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026066738/0001628280-26-066738-index.htm"
+    }
+  }
+}

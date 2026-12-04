@@ -1,4 +1,4 @@
-"""New workspace contracts; legacy API regression tests remain unchanged."""
+"""Workspace contracts and preservation checks for the imported pipeline."""
 from copy import deepcopy
 from datetime import date
 from unittest.mock import Mock
@@ -41,6 +41,7 @@ def test_filters_pagination_and_missing_values(demo):
     assert len(rows["items"]) == 1
     assert rows["total"] >= 3
     assert demo.get("/api/v1/events?start_date=2026-12-31").json()["total"] == 0
+    assert demo.get("/api/v1/events?start_date=2026-12-31").json()["dataset_start_date"] == "2026-09-02"
     assert demo.get("/api/v1/events?limit=101").status_code == 422
     assert demo.get("/api/v1/events?start_date=2026-12-31&end_date=2026-01-01").status_code == 422
     assert demo.get("/api/v1/events/not-found").status_code == 404
@@ -77,6 +78,7 @@ def test_live_does_not_fall_back_to_demo():
 
 def test_live_analysis_uses_graph_and_request_scoped_settings():
     db = Mock()
+    db.holding_context.return_value = {"status": "unverified"}
     event = {"id": "event", "ticker": "ABC", "date": date(2026, 1, 29), "event_status": "ready",
              "candidate_doc_ids": [], "holding_weight": .1, "contribution": 2, "contrib_bp": 2,
              "ret": 1, "mkt_ret": None, "abn_ret": None}
@@ -93,7 +95,8 @@ def test_live_analysis_uses_graph_and_request_scoped_settings():
         assert "모델을 부르지 않고 보류" in " ".join(result.json()["trace"])
         assert result.json()["validation_status"] == "insufficient"
         generate.assert_not_called()
-        db.search_chunks.assert_called_once()
+        db.search_chunks.assert_not_called()
+        embed.assert_not_called()
 
 
 def test_duplicate_inflight_request_is_rejected_and_lock_is_released():
@@ -109,13 +112,14 @@ def test_duplicate_inflight_request_is_rejected_and_lock_is_released():
 
 def live_database():
     db = Mock()
+    db.holding_context.return_value = {"status": "unverified"}
     row = {"id": "event", "ticker": "ABC", "date": date(2026, 1, 29), "event_status": "ready",
            "candidate_doc_ids": ["doc"], "holding_weight": .062489, "contribution": 54.6,
            "contrib_bp": 54.6, "ret": 8.7379, "mkt_ret": .6626, "abn_ret": 8.0753}
     db.event.side_effect = lambda _: deepcopy(row)
     db.prices.return_value = []
     db.filing_evidence.return_value = []
-    db.filing_metadata.return_value = {"doc": {"accepted_at": "2026-01-28T16:00:00-05:00", "filing_type": "8-K"}}
+    db.filing_metadata.return_value = {"doc": {"ticker": "ABC", "title": "ABC results", "accepted_at": "2026-01-28T16:00:00-05:00", "filing_type": "8-K"}}
     db.search_chunks.return_value = [{"chunk_id": "chunk", "doc_id": "doc", "document_key": "8-K",
         "section_title": "Results", "content": "Quarterly revenue was $12.4 billion.",
         "source_url": "https://www.sec.gov/example", "score": .8}]
@@ -205,15 +209,14 @@ def test_demo_startup_ignores_configured_external_services(monkeypatch):
         assert client.post(f"/api/v1/events/{rows[0]['id']}/analyze", json={}).status_code == 200
 
 
-def test_original_core_and_evaluation_files_match_import_manifest():
+def test_preserved_pipeline_and_evaluation_files_match_import_manifest():
     import hashlib
     import json
     from pathlib import Path
     root = Path(__file__).resolve().parents[2]
     manifest = json.loads((root / "docs/original/source-manifest.json").read_text())
-    unchanged = ["backend/rag.py", "backend/graph.py", "backend/analysis.py", "backend/import_v2.py",
-                 "backend/vectors.py", "backend/main.py", "frontend/app.py"]
-    unchanged += [name for name in manifest["files"] if name.startswith(("eval/", "dev_data/", "backend/sql/", "backend/tests/"))]
+    unchanged = ["backend/import_v2.py", "backend/vectors.py", "frontend/app.py"]
+    unchanged += [name for name in manifest["files"] if name.startswith(("eval/", "dev_data/", "backend/sql/"))]
     for name in unchanged:
         assert hashlib.sha256((root / name).read_bytes()).hexdigest() == manifest["files"][name], name
 

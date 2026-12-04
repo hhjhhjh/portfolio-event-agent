@@ -1,11 +1,10 @@
-"""Default React + FastAPI application. backend.main remains a frozen legacy API."""
+"""Default React + FastAPI application, sharing time guards with the legacy API."""
 from contextlib import asynccontextmanager
-from datetime import date, datetime, time, timedelta
+from datetime import date
 from hashlib import sha256
 from pathlib import Path
 from time import monotonic
 from typing import Annotated, Literal
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Body, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
@@ -25,6 +24,7 @@ from backend.services.analysis import (EventNotFound, EventNotReady, ask_questio
     load_event, run_analysis, selected_settings, validation_status)
 from backend.services.demo import DemoRepository
 from backend.services.requests import DuplicateRequest, RequestGate
+from backend.temporal import candidate_scope, evidence_reason, temporal_context, filing_window, TemporalDataError
 
 FRONTEND = Path(__file__).resolve().parents[1] / "frontend" / "dist"
 
@@ -109,6 +109,7 @@ def create_workspace(settings=None, *, database=None, generate_text=None, embed_
 
     @app.exception_handler(SQLAlchemyError)
     @app.exception_handler(DatabaseSchemaError)
+    @app.exception_handler(TemporalDataError)
     async def database_error(request, error):
         return JSONResponse(status_code=503, content={"detail": "DB 조회 또는 컬럼 설정을 확인하세요."})
 
@@ -172,15 +173,16 @@ def create_workspace(settings=None, *, database=None, generate_text=None, embed_
     @api.get("/events/{event_id}/filings", response_model=FilingsResponse)
     def filings(event_id: str):
         row = event_row(event_id)
-        day = date.fromisoformat(str(row["date"])[:10])
-        zone = ZoneInfo("America/New_York")
-        start = datetime.combine(day - timedelta(days=7), time(), zone).isoformat()
-        end = datetime.combine(day, time(9, 30), zone).isoformat()
+        start, end = (stamp.isoformat() for stamp in filing_window(row["date"]))
+        scope = None if demo else candidate_scope(repository(), row)
         items = demo.filings(event_id) if demo else [
             {"id": f.id, "title": f.title, "url": f.url}
-            for f in repository().filing_evidence(row.get("candidate_doc_ids"))]
+            for f in repository().filing_evidence(scope["eligible_doc_ids"])]
         return {"items": items, "window_start": start, "window_end_exclusive": end,
                 "timezone": "America/New_York", "candidate_restricted": True,
+                "candidate_integrity": scope, "evidence_reason": "synthetic_fixture" if demo else evidence_reason(scope, items),
+                "holding_context": {"status": "synthetic"} if demo else repository().holding_context(row),
+                "temporal_context": temporal_context(row, demo.prices(event_id)["stock"] if demo else repository().prices(row["ticker"], row["date"])),
                 "questions": [r["question"] for r in demo.data["questions"].get(event_id, [])] if demo else
                     ["다음 분기 매출 전망은?", "영업이익은 얼마였는가?", "배당은 얼마로 결정되었는가?", "자사주 매입 및 주주환원 계획은?"]}
 
@@ -190,6 +192,8 @@ def create_workspace(settings=None, *, database=None, generate_text=None, embed_
                 item["doc_id"] for item in result["evidence"])))
             result = {**result, "evidence": [{**item, **details.get(item["doc_id"], {})}
                                              for item in result["evidence"]]}
+        if result.get("event"):
+            result = {**result, "holding_context": {"status": "synthetic"} if demo else repository().holding_context(result["event"])}
         return {**result, "execution_mode": settings.app_mode,
                 "source": "synthetic_fixture" if demo else "live_analysis",
                 "provider": provider, "requested_model": model,

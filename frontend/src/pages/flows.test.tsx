@@ -20,7 +20,11 @@ vi.mock("../api/client", () => ({
   },
 }));
 vi.mock("../components/PriceChart", () => ({
-  PriceChart: () => <div>차트 영역</div>,
+  PriceChart: ({ eventDate }: { eventDate: string }) => (
+    <div data-testid="price-chart" data-event-date={eventDate}>
+      차트 영역
+    </div>
+  ),
 }));
 const event = {
   id: "demo",
@@ -139,6 +143,10 @@ describe("workspace flows", () => {
       });
     renderRoute("/analysis/demo", <EventAnalysis />, "/analysis/:eventId");
     const run = await screen.findByRole("button", { name: "RAG 예시 보기" });
+    expect(await screen.findByTestId("price-chart")).toHaveAttribute(
+      "data-event-date",
+      "2026-09-04",
+    );
     await userEvent.click(run);
     expect(run).toBeDisabled();
     fireEvent.click(run);

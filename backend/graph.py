@@ -20,6 +20,7 @@ from langgraph.graph import END, START, StateGraph
 
 from backend import rag
 from backend.analysis import review_rag
+from backend.temporal import analysis_inputs, candidate_scope, evidence_reason, temporal_context
 
 MAX_ATTEMPTS = 2          # 브리핑 작성 시도 횟수 (처음 1회 + 재작성 1회)
 
@@ -29,6 +30,8 @@ class State(TypedDict, total=False):
     event: dict
     candidate_ids: Any
     prices: list
+    chart_prices: list
+    candidate_integrity: dict
     query: str
     chunks: list
     filings: list
@@ -50,14 +53,17 @@ def build_graph(db, embed_text, generate_text):
             raise LookupError(f"이벤트를 찾을 수 없음: {state['event_id']}")
         if event["event_status"] != "ready":
             raise LookupError(f"이벤트 계산이 완료되어야 분석할 수 있습니다. 현재 상태는 {event['event_status']}입니다.")
-        candidate_ids = event.pop("candidate_doc_ids")
-        return {"event": event, "candidate_ids": candidate_ids, "attempts": 0, "feedback": "",
-                "prices": db.prices(event["ticker"], event["date"]), "trace": ["사건 조회"]}
+        scope = candidate_scope(db, event)
+        chart_prices = db.prices(event["ticker"], event["date"])
+        event, prices = analysis_inputs(event, chart_prices)
+        return {"event": event, "candidate_ids": scope["eligible_doc_ids"],
+                "candidate_integrity": scope, "chart_prices": chart_prices, "attempts": 0, "feedback": "",
+                "prices": prices, "trace": ["사건 조회"]}
 
     def retrieve(state: State) -> dict:
         event = state["event"]
         query = rag.build_query(event)
-        found = db.search_chunks(event["ticker"], event["date"], embed_text(query), rag.SEARCH_K)
+        found = db.search_chunks(event["ticker"], event["date"], embed_text(query), rag.SEARCH_K) if state["candidate_ids"] else []
         chunks = rag.select_chunks(found, state["candidate_ids"])
         filings = db.filing_evidence(list(dict.fromkeys(chunk["doc_id"] for chunk in chunks)))
         step = f"공시 조각 검색 (7일 안 {len(found)}개 중 후보 공시 조각 {len(chunks)}개 선택)"
@@ -112,7 +118,10 @@ def build_graph(db, embed_text, generate_text):
         answer, chunks = state["answer"], state.get("chunks") or []
         cited = set(answer["cited_chunk_ids"])
         result = {
-            "event": state["event"], "prices": state["prices"], "mode": "rag", "query": state.get("query", ""),
+            "event": state["event"], "prices": state["chart_prices"], "chart_prices": state["chart_prices"],
+            "analysis_prices": state["prices"], "candidate_integrity": state["candidate_integrity"],
+            "evidence_reason": evidence_reason(state["candidate_integrity"], chunks),
+            "temporal_context": temporal_context(state["event"], state["chart_prices"]), "mode": "rag", "query": state.get("query", ""),
             "evidence_status": "available" if chunks else "insufficient",
             "cause_type": answer["cause_type"], "analysis": answer["summary"],
             "evidence": [{

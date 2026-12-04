@@ -59,10 +59,9 @@ export default function App() {
       </a>
       <aside className="sidebar">
         <Link to="/" className="brand">
-          <span className="brand-mark">F</span>
           <div>
-            <strong>PORTFOLIO</strong>
-            <span>EVENT AGENT</span>
+            <strong>portfolio</strong>
+            <span>event agent</span>
           </div>
         </Link>
         <div className="sidebar-section-label">RESEARCH WORKSPACE</div>
@@ -72,6 +71,9 @@ export default function App() {
             <span>이벤트 탐색</span>
           </NavLink>
           <Link
+            aria-current={
+              location.pathname.startsWith("/analysis") ? "page" : undefined
+            }
             aria-label="급변 사건 분석"
             className={
               location.pathname.startsWith("/analysis") ? "active" : ""
@@ -82,6 +84,9 @@ export default function App() {
             <span>급변 사건 분석</span>
           </Link>
           <Link
+            aria-current={
+              location.pathname.startsWith("/disclosures") ? "page" : undefined
+            }
             aria-label="공시 질의응답"
             className={
               location.pathname.startsWith("/disclosures") ? "active" : ""
