@@ -55,7 +55,11 @@ flowchart TD
 
 가격은 DB의 컬럼 매핑에서 지정한 값을 사용합니다. 상대 성과는 양쪽에 양수 가격이 있는 첫 공통 날짜를 100으로 정규화합니다. 공통 기준일이 없으면 정규화를 보류하며 가격 보기로 전환할 수 있습니다. 양쪽 날짜의 합집합으로 표를 만들되 없는 값은 선으로 연결하지 않습니다. 사건 이후의 가격은 사후 확인용이며 모델 검색 시점과 구분합니다.
 
-검색의 시간 경계는 사건 당일 뉴욕시간 09:30 미만, 7일 전 00:00 이상입니다. `db.search_chunks()`의 SQL과 후보 공시 필터를 바꾸지 않았습니다. 날짜의 일광절약시간 처리는 `America/New_York`를 사용합니다.
+검색의 시간 경계는 사건 당일 뉴욕시간 09:30 미만, 7일 전 00:00 이상입니다. `db.search_chunks()`의 SQL과 청크 선택 알고리즘은 유지합니다. 그 전에 `temporal.candidate_scope()`가 후보 형식·원본 존재·종목·시간대·허용 구간을 검증하며 Baseline·일반 RAG·질의응답과 공시 목록이 같은 적격 후보를 사용합니다. 날짜의 일광절약시간 처리는 `America/New_York`를 사용합니다.
+
+가격 조회 결과는 `chart_prices`와 호환 필드 `prices`로 보존하고, `analysis_prices`에는 사건 날짜 이하의 가격만 복사합니다. 생성·검토·재작성과 레거시 API·CLI에 같은 제한을 적용하며 프롬프트 생성 단계에서도 다시 검사합니다. 이벤트는 명시한 허용 필드만 복사하므로 `ret_d1`과 알 수 없는 필드가 전달되지 않습니다. `rag7d`는 후보 제한이 없는 별도 경로이지만 현재 공통 미래 주가 차단을 따릅니다. 과거 저장 결과와 같은 프롬프트 조건으로 표현하지 않습니다.
+
+`temporal_context`는 분석 기준일·주가 개수·공시 검색 구간을, `candidate_integrity`와 `evidence_reason`은 후보 적격성과 근거 부족 원인을 반환합니다. `holding_context`는 13F 기준일·공시일·accession·확인한 SEC 접수 시각과 검증 범위를 표시합니다. 작은 공개 메타데이터는 `backend/data/sec_verification.json`에 두며 누락 공시나 청크를 대신하지 않습니다. DB 값은 수정하지 않습니다. 계약과 검증 한계는 [시점 정합성 설계](TEMPORAL_INTEGRITY.md)에 있습니다.
 
 ## 모드와 세션
 
@@ -67,6 +71,6 @@ UI는 분석 중 버튼을 비활성화하고 서버는 동일한 실행 중 요
 
 ## 실행 환경
 
-Docker의 Node 단계는 React를 빌드하고 Python 단계는 FastAPI와 결과 파일을 포함합니다. 런타임은 일반 사용자 권한으로 실행합니다. `.dockerignore`는 `.env`, Git 메타데이터, 가상환경, 로컬 설정을 제외합니다. 기본 컨테이너는 Demo이며 Ollama나 DB를 만들지 않습니다. Apple Silicon과 Linux용 기반 이미지를 선택했지만 실제 컨테이너 실행 증거와는 구분해야 합니다.
+Docker의 Node 단계는 React를 빌드하고 Python 단계는 FastAPI와 결과 파일을 포함합니다. 런타임은 일반 사용자 권한으로 실행합니다. `.dockerignore`는 `.env`, Git 메타데이터, 가상환경, 로컬 설정, `local_data/`와 로컬 리뷰 기록을 제외합니다. 기본 컨테이너는 Demo이며 Ollama나 DB를 만들지 않습니다. Apple Silicon과 Linux용 기반 이미지를 선택했지만 실제 컨테이너 실행 증거와는 구분해야 합니다.
 
 개발 서버의 정적 파일 제공은 [FastAPI 공식 문서](https://fastapi.tiangolo.com/tutorial/static-files/)를, 개발 프록시는 [Vite 공식 문서](https://vite.dev/config/server-options)를 따릅니다. 생성 요청의 상태와 자동 재시도 정책은 [TanStack Query 공식 문서](https://tanstack.com/query/latest/docs/framework/react/guides/mutations)를 참고했습니다.
