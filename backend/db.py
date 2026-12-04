@@ -145,6 +145,32 @@ class Database:
             row = connection.execute(statement).mappings().one_or_none()
             return _public_event(dict(row)) if row is not None else None
 
+    def event_page(self, ticker, start_date, end_date, sort, direction, limit, offset):
+        """Filtered workspace view; preserve the original events() contract."""
+        with self.engine.connect() as connection:
+            columns = self._columns(connection, "events")
+            ready = columns["event_status"] == "ready"
+            filters = [ready]
+            if ticker:
+                filters.append(func.upper(columns["ticker"]) == ticker.upper())
+            if start_date:
+                filters.append(columns["date"] >= start_date)
+            if end_date:
+                filters.append(columns["date"] <= end_date)
+            summary = connection.execute(select(func.count(), func.min(columns["date"]),
+                func.max(columns["date"])).where(*filters)).one()
+            tickers = connection.execute(select(columns["ticker"]).where(ready).distinct()
+                                         .order_by(columns["ticker"])).scalars().all()
+            key = columns.get(sort)
+            if key is None:
+                raise DatabaseSchemaError("요청한 정렬에 필요한 컬럼이 없습니다.")
+            order = key.asc() if direction == "asc" else key.desc()
+            statement = select(*(column.label(name) for name, column in columns.items()
+                if name != "candidate_doc_ids")).where(*filters).order_by(order.nulls_last(), columns["id"])
+            rows = connection.execute(statement.limit(limit).offset(offset)).mappings()
+            return {"items": [_public_event(dict(r)) for r in rows], "total": summary[0],
+                    "start_date": summary[1], "end_date": summary[2], "tickers": tickers, "source": "database"}
+
     def prices(self, ticker: str, event_date: date | datetime) -> list[dict]:
         if not isinstance(ticker, str) or not isinstance(event_date, date):
             raise DatabaseSchemaError("이벤트의 티커와 날짜 값을 확인하세요.")
@@ -199,6 +225,33 @@ class Database:
             if len(evidence) == MAX_FILINGS:
                 break
         return evidence
+
+    def filing_metadata(self, doc_ids: list[str]) -> dict[str, dict]:
+        """Display metadata only; does not alter retrieval or candidate selection."""
+        if not doc_ids:
+            return {}
+        with self.engine.connect() as connection:
+            columns = self._columns(connection, "filings")
+            table = columns["id"].table
+            fields = [columns["id"].label("id")]
+            if "accepted_et" in table.c:
+                fields.append(table.c.accepted_et.label("accepted_at"))
+            form = next((name for name in ("form_type", "form") if name in table.c), None)
+            if form:
+                fields.append(table.c[form].label("filing_type"))
+            try:
+                ids = [_id_value(columns["id"], key) for key in doc_ids]
+            except ValueError:
+                raise DatabaseSchemaError("공시 메타데이터 ID를 확인하세요.") from None
+            rows = connection.execute(select(*fields).where(columns["id"].in_(ids))).mappings()
+            result = {}
+            for row in rows:
+                accepted = row.get("accepted_at")
+                result[str(row["id"])] = {
+                    "accepted_at": accepted.isoformat() if isinstance(accepted, (date, datetime)) else accepted,
+                    "filing_type": row.get("filing_type"),
+                }
+            return result
 
     def search_chunks(
         self, ticker: str, reaction_date: date, qvec: list[float], k: int,
