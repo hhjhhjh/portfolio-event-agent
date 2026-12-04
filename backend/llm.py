@@ -16,6 +16,10 @@ logger = logging.getLogger(__name__)
 EMBEDDING_MODEL = "bge-m3"
 
 
+class LLMTimeout(TimeoutError):
+    pass
+
+
 def embed(text: str, *, settings: Settings | None = None) -> list[float]:
     """Embed one retrieval question with the same model used for v2 chunks."""
     settings = settings or Settings.from_environment()
@@ -34,6 +38,8 @@ def embed(text: str, *, settings: Settings | None = None) -> list[float]:
         vector = checked_vector(vectors[0])
         norm = math.hypot(*vector)
         return [number / norm for number in vector]
+    except httpx.TimeoutException:
+        raise LLMTimeout("임베딩 요청 시간이 초과되었습니다.") from None
     except (httpx.HTTPError, httpx.InvalidURL, ValueError):
         raise LLMError("Ollama bge-m3에서 유효한 1024차원 임베딩을 받지 못했습니다.") from None
 
@@ -67,7 +73,7 @@ def generate(settings: Settings, prompt: str, *, schema: dict | None = None) -> 
             raise LLMConfigurationError("LLM_PROVIDER는 ollama 또는 gemini여야 합니다.")
         if not isinstance(result.text, str) or not result.text.strip():
             raise LLMError("LLM이 빈 응답을 반환했습니다.")
-    except (LLMError, LLMConfigurationError):
+    except (LLMError, LLMConfigurationError, LLMTimeout):
         logger.warning("LLM request failed (%.2fs)", monotonic() - started)
         raise
     logger.info("LLM request completed provider=%s duration=%.2fs output_tokens=%s",
@@ -96,6 +102,8 @@ def _ollama(settings: Settings, prompt: str, schema: dict | None = None) -> tupl
         if not isinstance(model, str) or not model:
             model = settings.ollama_model
         return Generation(data.get("response"), model), data.get("eval_count")
+    except httpx.TimeoutException:
+        raise LLMTimeout("Ollama 요청 시간이 초과되었습니다.") from None
     except (httpx.HTTPError, httpx.InvalidURL, ValueError):
         raise LLMError("Ollama에서 분석 응답을 받지 못했습니다.") from None
 
@@ -135,5 +143,7 @@ def _gemini(settings: Settings, prompt: str, schema: dict | None = None) -> tupl
         usage = response.usage_metadata
         return (Generation(response.text or "", response.model_version or settings.gemini_model),
                 usage.candidates_token_count if usage else None)
+    except httpx.TimeoutException:
+        raise LLMTimeout("Gemini 요청 시간이 초과되었습니다.") from None
     except (errors.APIError, httpx.HTTPError, ValueError):
         raise LLMError("Gemini에서 분석 응답을 받지 못했습니다.") from None

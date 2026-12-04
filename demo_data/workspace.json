@@ -1,0 +1,436 @@
+{
+  "notice": "모든 이벤트·가격·공시·브리핑·질문 답변은 UI 검증을 위한 합성 데이터이며 실제 기업·시장·모델 실행 결과가 아닙니다.",
+  "events": [
+    {
+      "id": "2026-09-04:DEMO",
+      "ticker": "DEMO",
+      "date": "2026-09-04",
+      "event_status": "ready",
+      "holding_weight": 0.0625,
+      "contribution": 18.75,
+      "contrib_bp": 18.75,
+      "ret": 3.0,
+      "mkt_ret": 0.4,
+      "abn_ret": 2.6
+    },
+    {
+      "id": "2026-09-03:DEMO",
+      "ticker": "DEMO",
+      "date": "2026-09-03",
+      "event_status": "ready",
+      "holding_weight": 0.0625,
+      "contribution": -12.5,
+      "contrib_bp": -12.5,
+      "ret": -2.0,
+      "mkt_ret": -0.3,
+      "abn_ret": -1.7
+    },
+    {
+      "id": "2026-09-02:SAMPLE",
+      "ticker": "SAMPLE",
+      "date": "2026-09-02",
+      "event_status": "ready",
+      "holding_weight": null,
+      "contribution": null,
+      "contrib_bp": null,
+      "ret": null,
+      "mkt_ret": null,
+      "abn_ret": null
+    }
+  ],
+  "prices": {
+    "2026-09-04:DEMO": {
+      "stock": [
+        {
+          "date": "2026-08-28",
+          "value": 100
+        },
+        {
+          "date": "2026-08-31",
+          "value": 100.8
+        },
+        {
+          "date": "2026-09-01",
+          "value": 99.6
+        },
+        {
+          "date": "2026-09-02",
+          "value": 101.2
+        },
+        {
+          "date": "2026-09-03",
+          "value": 100
+        },
+        {
+          "date": "2026-09-04",
+          "value": 103
+        },
+        {
+          "date": "2026-09-07",
+          "value": 104.1
+        },
+        {
+          "date": "2026-09-08",
+          "value": 103.6
+        },
+        {
+          "date": "2026-09-09",
+          "value": 104.8
+        },
+        {
+          "date": "2026-09-10",
+          "value": 104.2
+        },
+        {
+          "date": "2026-09-11",
+          "value": 105.1
+        }
+      ],
+      "market": [
+        {
+          "date": "2026-08-28",
+          "value": 100
+        },
+        {
+          "date": "2026-08-31",
+          "value": 100.2
+        },
+        {
+          "date": "2026-09-02",
+          "value": null
+        },
+        {
+          "date": "2026-09-03",
+          "value": 100
+        },
+        {
+          "date": "2026-09-04",
+          "value": 100.4
+        },
+        {
+          "date": "2026-09-07",
+          "value": 100.8
+        },
+        {
+          "date": "2026-09-08",
+          "value": 101.2
+        },
+        {
+          "date": "2026-09-09",
+          "value": 101.3
+        },
+        {
+          "date": "2026-09-10",
+          "value": 101.1
+        },
+        {
+          "date": "2026-09-11",
+          "value": 101.5
+        }
+      ]
+    },
+    "2026-09-03:DEMO": {
+      "stock": [
+        {
+          "date": "2026-08-27",
+          "value": 100
+        },
+        {
+          "date": "2026-08-28",
+          "value": 100.8
+        },
+        {
+          "date": "2026-08-31",
+          "value": 99.6
+        },
+        {
+          "date": "2026-09-01",
+          "value": 101.2
+        },
+        {
+          "date": "2026-09-02",
+          "value": 100
+        },
+        {
+          "date": "2026-09-03",
+          "value": 98
+        },
+        {
+          "date": "2026-09-04",
+          "value": 104.1
+        },
+        {
+          "date": "2026-09-07",
+          "value": 103.6
+        },
+        {
+          "date": "2026-09-08",
+          "value": 104.8
+        },
+        {
+          "date": "2026-09-09",
+          "value": 104.2
+        },
+        {
+          "date": "2026-09-10",
+          "value": 105.1
+        }
+      ],
+      "market": [
+        {
+          "date": "2026-08-27",
+          "value": 100
+        },
+        {
+          "date": "2026-08-28",
+          "value": 100.2
+        },
+        {
+          "date": "2026-09-01",
+          "value": null
+        },
+        {
+          "date": "2026-09-02",
+          "value": 100
+        },
+        {
+          "date": "2026-09-03",
+          "value": 99.7
+        },
+        {
+          "date": "2026-09-04",
+          "value": 100.8
+        },
+        {
+          "date": "2026-09-07",
+          "value": 101.2
+        },
+        {
+          "date": "2026-09-08",
+          "value": 101.3
+        },
+        {
+          "date": "2026-09-09",
+          "value": 101.1
+        },
+        {
+          "date": "2026-09-10",
+          "value": 101.5
+        }
+      ]
+    }
+  },
+  "analyses": {
+    "2026-09-04:DEMO": {
+      "rag": {
+        "evidence_status": "available",
+        "cause_type": "filing",
+        "evidence": [
+          {
+            "chunk_id": "synthetic-chunk-1",
+            "doc_id": "synthetic-document",
+            "document_key": "합성 공시 · EX-99.1",
+            "section_title": "실적 및 전망",
+            "excerpt": "[합성 데이터] Quarterly revenue was $12.4 billion. Next quarter revenue is expected to be $13.0 billion. The board approved a cash dividend of $0.20 per share.",
+            "source_url": null,
+            "score": 0.812,
+            "cited": true,
+            "filing_type": "8-K (합성)",
+            "accepted_at": "2026-09-03T16:15:00-04:00"
+          },
+          {
+            "chunk_id": "synthetic-chunk-2",
+            "doc_id": "synthetic-document",
+            "document_key": "합성 공시 · EX-99.1",
+            "section_title": "영업 현황",
+            "excerpt": "[합성 데이터] Operating income was $3.1 billion. This excerpt is retrieved but is not cited in the briefing.",
+            "source_url": null,
+            "score": 0.761,
+            "cited": false,
+            "filing_type": "8-K (합성)",
+            "accepted_at": "2026-09-03T16:15:00-04:00"
+          }
+        ],
+        "number_check": {
+          "total": 2,
+          "matched": 2
+        },
+        "review": {
+          "verdict": "PASS",
+          "reason": ""
+        },
+        "trace": [
+          "사건 조회",
+          "공시 조각 검색",
+          "브리핑 작성 1차",
+          "검토: PASS",
+          "완료"
+        ],
+        "analysis": "분기 매출은 $12.4 billion으로 발표됐습니다 [1]. 다음 분기 매출 전망은 $13.0 billion입니다 [1]. 실적과 전망이 주가 변동과 관련됐을 가능성이 있으나 인과관계는 확인되지 않았습니다."
+      },
+      "baseline": {
+        "analysis": "합성 사건의 수익률과 공시 앞부분을 비교한 예시입니다. 공시가 변동의 원인이라고 확정하지 않습니다.",
+        "cause_type": "unknown",
+        "evidence_status": "available",
+        "evidence": [],
+        "number_check": null,
+        "review": null,
+        "trace": []
+      }
+    },
+    "2026-09-03:DEMO": {
+      "rag": {
+        "evidence_status": "available",
+        "cause_type": "filing",
+        "evidence": [
+          {
+            "chunk_id": "synthetic-chunk-1",
+            "doc_id": "synthetic-document",
+            "document_key": "합성 공시 · EX-99.1",
+            "section_title": "실적 및 전망",
+            "excerpt": "[합성 데이터] Quarterly revenue was $12.4 billion. Next quarter revenue is expected to be $13.0 billion. The board approved a cash dividend of $0.20 per share.",
+            "source_url": null,
+            "score": 0.812,
+            "cited": true,
+            "filing_type": "8-K (합성)",
+            "accepted_at": "2026-09-02T16:15:00-04:00"
+          },
+          {
+            "chunk_id": "synthetic-chunk-2",
+            "doc_id": "synthetic-document",
+            "document_key": "합성 공시 · EX-99.1",
+            "section_title": "영업 현황",
+            "excerpt": "[합성 데이터] Operating income was $3.1 billion. This excerpt is retrieved but is not cited in the briefing.",
+            "source_url": null,
+            "score": 0.761,
+            "cited": false,
+            "filing_type": "8-K (합성)",
+            "accepted_at": "2026-09-02T16:15:00-04:00"
+          }
+        ],
+        "number_check": {
+          "total": 2,
+          "matched": 2
+        },
+        "review": {
+          "verdict": "FAIL",
+          "reason": "합성 실패 사례입니다. 공시와 사건 사이의 관련성을 추가로 검토해야 합니다."
+        },
+        "trace": [
+          "사건 조회",
+          "공시 조각 검색",
+          "브리핑 작성 1차",
+          "검토: FAIL",
+          "재작성 요청: 검토 FAIL",
+          "브리핑 작성 2차",
+          "검토: FAIL",
+          "완료"
+        ],
+        "analysis": "분기 매출은 $12.4 billion으로 발표됐습니다 [1]. 다음 분기 매출 전망은 $13.0 billion입니다 [1]. 실적과 전망이 주가 변동과 관련됐을 가능성이 있으나 인과관계는 확인되지 않았습니다."
+      },
+      "baseline": {
+        "analysis": "합성 사건의 수익률과 공시 앞부분을 비교한 예시입니다. 공시가 변동의 원인이라고 확정하지 않습니다.",
+        "cause_type": "unknown",
+        "evidence_status": "available",
+        "evidence": [],
+        "number_check": null,
+        "review": null,
+        "trace": []
+      }
+    },
+    "2026-09-02:SAMPLE": {
+      "rag": {
+        "evidence_status": "insufficient",
+        "cause_type": "unknown",
+        "evidence": [],
+        "number_check": {
+          "total": 0,
+          "matched": 0
+        },
+        "review": null,
+        "trace": [
+          "사건 조회",
+          "공시 조각 검색",
+          "근거 없음: 모델을 부르지 않고 보류",
+          "완료"
+        ],
+        "analysis": "확인된 공시 근거가 없어 분석을 보류했습니다. 결측 수치를 0으로 채우지 않습니다."
+      },
+      "baseline": {
+        "analysis": "합성 사건의 수익률과 공시 앞부분을 비교한 예시입니다. 공시가 변동의 원인이라고 확정하지 않습니다.",
+        "cause_type": "unknown",
+        "evidence_status": "insufficient",
+        "evidence": [],
+        "number_check": null,
+        "review": null,
+        "trace": []
+      }
+    }
+  },
+  "filings": {
+    "2026-09-04:DEMO": [
+      {
+        "id": "synthetic-document",
+        "title": "합성 공시 · 실적 및 전망 (실제 SEC 공시가 아님)",
+        "url": null
+      }
+    ],
+    "2026-09-03:DEMO": [
+      {
+        "id": "synthetic-document",
+        "title": "합성 공시 · 실적 및 전망 (실제 SEC 공시가 아님)",
+        "url": null
+      }
+    ]
+  },
+  "questions": {
+    "2026-09-04:DEMO": [
+      {
+        "question": "다음 분기 매출 전망은?",
+        "answer": "다음 분기 매출 전망은 $13.0 billion입니다 [1]. 이는 합성 공시의 예시입니다.",
+        "answerable": true,
+        "evidence": [
+          {
+            "chunk_id": "synthetic-chunk-1",
+            "doc_id": "synthetic-document",
+            "document_key": "합성 공시 · EX-99.1",
+            "section_title": "실적 및 전망",
+            "excerpt": "[합성 데이터] Quarterly revenue was $12.4 billion. Next quarter revenue is expected to be $13.0 billion. The board approved a cash dividend of $0.20 per share.",
+            "source_url": null,
+            "score": 0.812,
+            "cited": true,
+            "filing_type": "8-K (합성)",
+            "accepted_at": "2026-09-03T16:15:00-04:00"
+          }
+        ],
+        "number_check": {
+          "total": 1,
+          "matched": 1
+        }
+      },
+      {
+        "question": "배당은 얼마로 결정되었는가?",
+        "answer": "주당 현금 배당은 $0.20입니다 [1]. 이는 합성 공시의 예시입니다.",
+        "answerable": true,
+        "evidence": [
+          {
+            "chunk_id": "synthetic-chunk-1",
+            "doc_id": "synthetic-document",
+            "document_key": "합성 공시 · EX-99.1",
+            "section_title": "실적 및 전망",
+            "excerpt": "[합성 데이터] Quarterly revenue was $12.4 billion. Next quarter revenue is expected to be $13.0 billion. The board approved a cash dividend of $0.20 per share.",
+            "source_url": null,
+            "score": 0.812,
+            "cited": true,
+            "filing_type": "8-K (합성)",
+            "accepted_at": "2026-09-03T16:15:00-04:00"
+          }
+        ],
+        "number_check": {
+          "total": 1,
+          "matched": 1
+        }
+      }
+    ]
+  }
+}

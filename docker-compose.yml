@@ -1,0 +1,27 @@
+services:
+  workspace:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      APP_MODE: ${APP_MODE:-demo}
+      API_DOCS: ${API_DOCS:-false}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8000}
+      DATABASE_URL: ${DATABASE_URL:-}
+      DATABASE_SCHEMA: ${DATABASE_SCHEMA:-public}
+      DATABASE_COLUMNS: ${DATABASE_COLUMNS:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b}
+      ALLOWED_OLLAMA_MODELS: ${ALLOWED_OLLAMA_MODELS:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      ALLOWED_GEMINI_MODELS: ${ALLOWED_GEMINI_MODELS:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3

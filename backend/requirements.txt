@@ -4,3 +4,5 @@ psycopg[binary]>=3.2,<4
 python-dotenv>=1,<2
 SQLAlchemy>=2.0,<2.2
 uvicorn>=0.34,<1
+
+langgraph>=1,<2

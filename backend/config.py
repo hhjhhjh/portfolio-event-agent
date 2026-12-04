@@ -15,11 +15,17 @@ class Settings:
     ollama_model: str = "qwen2.5:7b"
     gemini_api_key: str = field(default="", repr=False)
     gemini_model: str = ""
+    app_mode: str = "live"
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    allowed_ollama_models: str = ""
+    allowed_gemini_models: str = ""
+    api_docs: str = "true"
 
     @classmethod
-    def from_environment(cls) -> "Settings":
-        file_values = dotenv_values(Path(__file__).with_name(".env"))
-        defaults = cls()
+    def from_environment(cls, *, default_mode: str = "live") -> "Settings":
+        file_values = {**dotenv_values(Path(__file__).resolve().parents[1] / ".env"),
+                       **dotenv_values(Path(__file__).with_name(".env"))}
+        defaults = cls(app_mode=default_mode)
         values = {
             name: os.environ.get(name.upper(), file_values.get(name.upper()))
             for name in cls.__dataclass_fields__

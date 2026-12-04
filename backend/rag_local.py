@@ -40,77 +40,21 @@ def list_gemini_models(settings: Settings) -> list[str]:
 
 
 def run(event_id: str, provider: str | None = None, model: str | None = None, mode: str = "rag") -> dict:
-    """mode 는 'rag'(조각 검색) 또는 'baseline'(공시 앞 1,000자). provider 는 'ollama' 또는 'gemini' (없으면 .env 설정)
-    mode 가 'rag7d' 이면 후보 공시로 좁히지 않고 7일 범위 그대로 검색한다 (평가에서 비교용)
-    'rag' 는 backend/graph.py 의 LangGraph 흐름으로 실행한다 (langgraph 가 없으면 analyze_rag 를 직접 호출)"""
+    """Shared live analysis; rag7d preserves historical evaluation conditions."""
+    from backend.services.analysis import run_analysis, selected_settings
     settings, db = _backend()
-    if provider:
-        settings = replace(settings, llm_provider=provider)
-    if model:
-        settings = replace(settings, **{"gemini_model" if settings.llm_provider == "gemini" else "ollama_model": model})
-    generate_text = partial(generate, settings)
-    if mode == "rag":
-        try:
-            from backend.graph import run_graph          # LangGraph 가 설치돼 있으면 그래프로 실행
-        except ImportError:
-            run_graph = None
-        if run_graph is not None:
-            try:
-                return run_graph(db, partial(embed, settings=settings), generate_text, event_id)
-            except LookupError as error:
-                raise SystemExit(str(error)) from None
-    event = db.event(event_id)
-    if event is None:
-        raise SystemExit(f"이벤트를 찾을 수 없음: {event_id}")
-    candidate_ids = event.pop("candidate_doc_ids")
-    prices = db.prices(event["ticker"], event["date"])
-    if mode == "baseline":
-        return analyze(event, prices, db.filing_evidence(candidate_ids), generate_text)
-    query = rag.build_query(event)
-    vector = embed(query, settings=settings)
-    if mode == "rag7d":
-        chunks = db.search_chunks(event["ticker"], event["date"], vector, rag.TOP_K)
-    else:
-        chunks = rag.select_chunks(db.search_chunks(event["ticker"], event["date"], vector, rag.SEARCH_K), candidate_ids)
-    filings = db.filing_evidence(list(dict.fromkeys(chunk["doc_id"] for chunk in chunks)))
-    result = analyze_rag(event, prices, chunks, filings, generate_text, rag)
-    result["query"] = query
-    return result
+    settings = selected_settings(settings, provider, model)
+    return run_analysis(db, settings, event_id, mode,
+                        generate_text=partial(generate, settings), embed_text=partial(embed, settings=settings))
 
 
 def ask(event_id: str, question: str, provider: str | None = None, model: str | None = None) -> dict:
-    """고른 사건의 후보 공시 조각에서 질문에 답한다. 조각이 없거나 답이 없으면 그렇게 말하고 지어내지 않는다"""
+    """Independent disclosure question; history is never passed to the model."""
+    from backend.services.analysis import ask_question, selected_settings
     settings, db = _backend()
-    if provider:
-        settings = replace(settings, llm_provider=provider)
-    if model:
-        settings = replace(settings, **{"gemini_model" if settings.llm_provider == "gemini" else "ollama_model": model})
-    event = db.event(event_id)
-    if event is None:
-        raise SystemExit(f"이벤트를 찾을 수 없음: {event_id}")
-    candidate_ids = event.pop("candidate_doc_ids")
-    vector = embed(f"{event['ticker']} {question}", settings=settings)
-    chunks = rag.select_chunks(db.search_chunks(event["ticker"], event["date"], vector, rag.SEARCH_K), candidate_ids)
-    if not chunks:
-        return {"question": question, "answerable": False, "model": None, "evidence": [], "number_check": {"total": 0, "matched": 0},
-                "answer": "이 사건에는 급변일 개장 전에 새로 접수된 공시가 없어 답할 근거가 없습니다."}
-    prompt = rag.build_qa_prompt(event, question, chunks)
-    draft = generate(settings, prompt, schema=rag.QA_SCHEMA)
-    parsed = rag.parse_qa(draft.text, chunks, event)
-    if parsed["dropped"]:
-        # 숫자가 인용한 조각과 달라 문장이 빠졌으면 한 번 다시 쓰게 함 (단위를 잘못 바꾼 경우가 많음: $89.0 billion -> 89.0억 달러)
-        note = ("\n\n[다시 작성] 이전 답의 숫자가 인용한 발췌와 달랐습니다: " + " / ".join(parsed["dropped_texts"])[:400]
-                + "\n금액은 발췌에 적힌 표기 그대로 옮기고, 그 숫자가 실제로 적힌 발췌 번호를 cite에 쓰세요.\n")
-        draft = generate(settings, prompt + note, schema=rag.QA_SCHEMA)
-        retried = rag.parse_qa(draft.text, chunks, event)
-        if retried["answerable"] or not parsed["answerable"]:
-            parsed = retried
-    cited = set(parsed["cited_chunk_ids"])
-    return {"question": question, "answerable": parsed["answerable"], "answer": parsed["answer"], "model": draft.model,
-            "number_check": parsed["number_check"], "dropped": parsed["dropped"], "dropped_texts": parsed.get("dropped_texts", []),
-            "evidence": [{"chunk_id": c["chunk_id"], "doc_id": c["doc_id"], "document_key": c["document_key"],
-                          "section_title": c["section_title"], "excerpt": rag.excerpt(c, 600), "source_url": c["source_url"],
-                          "score": c["score"], "cited": c["chunk_id"] in cited} for c in chunks]}
+    settings = selected_settings(settings, provider, model)
+    return ask_question(db, settings, event_id, question,
+                        generate_text=partial(generate, settings), embed_text=partial(embed, settings=settings))
 
 
 def main() -> None:

@@ -218,3 +218,17 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# React and local tooling
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+.env.*
+!.env.example
+!backend/.env.example
+playwright-report/
+test-results/
+.DS_Store
+
+# Local review records
+/docs/superpowers/
