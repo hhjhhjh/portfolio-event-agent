@@ -6,9 +6,11 @@ import {
   GridComponent,
   LegendComponent,
   MarkLineComponent,
+  MarkAreaComponent,
 } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import type { PricePoint } from "../api/contracts";
+import { displayDate } from "../utils/dates";
 import { comparisonSeries } from "../utils/finance";
 registerCharts([
   LineChart,
@@ -16,6 +18,7 @@ registerCharts([
   GridComponent,
   LegendComponent,
   MarkLineComponent,
+  MarkAreaComponent,
   CanvasRenderer,
 ]);
 export function PriceChart({
@@ -68,6 +71,14 @@ export function PriceChart({
           symbol: "circle",
           symbolSize: 5,
           lineStyle: { width: 2.5 },
+          markArea: {
+            silent: true,
+            itemStyle: { color: "rgba(148, 163, 184, 0.12)" },
+            label: { show: false },
+            data: series.dates.some((day) => day > eventDate)
+              ? [[{ xAxis: eventDate }, { xAxis: series.dates.at(-1) }]]
+              : [],
+          },
           markLine: {
             silent: true,
             symbol: "none",
@@ -101,7 +112,7 @@ export function PriceChart({
           <h3>종목 · 시장 성과</h3>
           <p className="muted small">
             {view === "relative"
-              ? `공통 기준일 ${series.baseDate ?? "없음"} = 100`
+              ? `공통 기준일 ${series.baseDate ? displayDate(series.baseDate) : "없음"} = 100`
               : synthetic
                 ? "합성 가격 · 임의 단위"
                 : "저장된 가격 · 원본 가격 단위"}
@@ -140,8 +151,9 @@ export function PriceChart({
       )}
       {!market.length && <p className="muted">시장 데이터가 없습니다.</p>}
       <p className="chart-note">
-        이벤트 이후의 가격은 사후 성과 확인용입니다. 분석에 쓰는 공시는 이벤트
-        당일 개장 전까지로 제한합니다. 결측 날짜는 연결하지 않습니다.
+        이벤트 세로선 오른쪽 음영 구간은 사후 성과 확인용입니다. 급변일 이후
+        주가는 분석 프롬프트에 포함되지 않습니다. 공시는 당일 09:30 ET 이전으로
+        제한하며 결측 날짜는 연결하지 않습니다.
       </p>
       <details>
         <summary>차트 데이터 표</summary>
@@ -157,7 +169,14 @@ export function PriceChart({
             <tbody>
               {series.dates.map((day, i) => (
                 <tr key={day}>
-                  <td>{day}</td>
+                  <td>
+                    {displayDate(day)}
+                    {day > eventDate
+                      ? " · 사후 확인용"
+                      : day === eventDate
+                        ? " · 분석 기준일"
+                        : ""}
+                  </td>
                   <td>{series.stock[i]?.toFixed(2) ?? "—"}</td>
                   <td>{series.market[i]?.toFixed(2) ?? "—"}</td>
                 </tr>

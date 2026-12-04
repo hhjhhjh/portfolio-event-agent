@@ -1,3 +1,4 @@
+import { displayDate } from "../utils/dates";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -33,7 +34,10 @@ export function Overview() {
         <div>
           <div className="eyebrow">PORTFOLIO RESEARCH</div>
           <h1>이벤트 탐색</h1>
-          <p>포트폴리오 급변 사건을 선택하고 공시 근거를 확인하세요.</p>
+          <p>
+            13F 공개 보유 내역에서 주가 급변 사건을 탐색하고, SEC 8-K 공시를
+            근거로 RAG 브리핑과 질의응답을 확인하세요.
+          </p>
         </div>
         <span className="workspace-tag">SEC 13F · 8-K</span>
       </div>
@@ -55,17 +59,54 @@ export function Overview() {
         <div className="date-scope">
           <span>조회 기간</span>
           <strong>
-            {data?.start_date ?? "—"}
+            {displayDate(data?.start_date)}
             <span> ~ </span>
-            {data?.end_date ?? "—"}
+            {displayDate(data?.end_date)}
           </strong>
         </div>
         <p>
-          보유 비중과 기여도는 사건에 기록된 값입니다.
+          13F 기반 보유 비중과 포트폴리오 추정 기여도입니다.
           <br />
           포트폴리오 전체 수익률은 제공하지 않습니다.
         </p>
       </div>
+      <details className="overview-method">
+        <summary>분석 대상과 지표 안내</summary>
+        <p>
+          대상 종목: {data?.tickers.join(", ") ?? "조회 중"}. 전체 사건 기간은{" "}
+          {displayDate(data?.dataset_start_date)} ~{" "}
+          {displayDate(data?.dataset_end_date)}입니다. 조회 기간은 필터에
+          해당하는 사건의 날짜 범위이며 주가·공시 수집 기간과 다를 수 있습니다.
+        </p>
+        <p>
+          사건은 기존 파이프라인에 기록된 선정 규칙을 따릅니다. 초과 수익률은
+          종목 수익률에서 IVV 수익률을 뺀 값이며 추정 기여도는 13F 보유 비중에
+          종목 수익률을 곱한 값입니다. Alphabet은 두 주식 종류의 기여도를
+          합산합니다.
+        </p>
+        <p>
+          저장된 선정 기준:{" "}
+          {data?.source === "synthetic_fixture"
+            ? "합성 사건 · 실제 선정 결과가 아닙니다."
+            : data?.selection_rules?.length
+              ? data.selection_rules
+                  .map((rule) => {
+                    const match = rule.match(
+                      /^abs\((abn_ret|ret)\)>=([\d.]+)(.*)$/,
+                    );
+                    return match
+                      ? `${match[1] === "abn_ret" ? "초과 수익률" : "수익률"} 절댓값 ${Number(match[2]) * 100}% 이상${match[3]}`
+                      : rule;
+                  })
+                  .join(" / ")
+              : "선정 기준 미제공"}
+        </p>
+        <p>
+          공시 검색은 급변일 7일 전부터 당일 09:30 ET 이전까지로 제한합니다.
+          RAG는 검색한 공시 발췌를 인용하는 분석 방식입니다. 관련 가능성을
+          설명하며 인과관계를 확정하지 않습니다.
+        </p>
+      </details>
       <section className="surface">
         <div className="section-heading">
           <h2>급변 사건 목록</h2>
@@ -143,11 +184,11 @@ export function Overview() {
                   <tr>
                     <th>날짜</th>
                     <th>종목</th>
-                    <th>보유 비중</th>
+                    <th>13F 기반 보유 비중</th>
                     <th>종목 수익률</th>
                     <th>시장 수익률</th>
                     <th>초과 수익률</th>
-                    <th>기여도</th>
+                    <th>추정 기여도</th>
                     <th>상태</th>
                     <th>
                       <span className="sr-only">분석 이동</span>
@@ -157,7 +198,7 @@ export function Overview() {
                 <tbody>
                   {data.items.map((row) => (
                     <tr key={row.id}>
-                      <td>{row.date}</td>
+                      <td>{displayDate(row.date)}</td>
                       <td>
                         <Link
                           className="ticker-link"

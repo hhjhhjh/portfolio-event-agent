@@ -127,14 +127,14 @@ small,
   font-size: 1.5rem;
 }
 .brand strong {
-  font-size: 0.85rem;
-  letter-spacing: 0.1em;
+  font-size: 1.2rem;
+  letter-spacing: -0.025em;
   display: block;
 }
 .brand div > span {
   display: block;
-  font-size: 0.67rem;
-  letter-spacing: 0.17em;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
   color: #aebdcd;
   margin-top: 3px;
 }
@@ -762,6 +762,68 @@ tbody tr:hover {
   margin: 21px 0;
   overflow-wrap: anywhere;
   word-break: keep-all;
+  max-width: 76ch;
+}
+.analysis-text p + p {
+  margin-top: 1.15em;
+}
+.analysis-text ul,
+.analysis-text ol {
+  padding-left: 1.5em;
+}
+.analysis-text li + li {
+  margin-top: 0.65em;
+}
+.overview-method {
+  margin: 0 0 22px;
+  max-width: 100ch;
+}
+.analysis-conditions summary {
+  color: var(--navy);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.condition-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 20px;
+  margin: 16px 0;
+}
+.condition-grid dt {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.condition-grid dd {
+  margin: 5px 0 0;
+  color: #29445f;
+  overflow-wrap: anywhere;
+}
+.candidate-issues {
+  padding-left: 1.4em;
+  overflow-wrap: anywhere;
+}
+.integrity-notice {
+  border-left: 3px solid #b9975b;
+  padding: 10px 14px;
+  background: #faf7f0;
+  color: #695733;
+  font-size: 0.8125rem;
+  margin: 14px 0;
+}
+.evidence-document {
+  margin-top: 22px;
+}
+.evidence-document h4 {
+  font-size: 0.875rem;
+  margin: 0 0 6px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.evidence-item:target,
+.evidence-item:focus {
+  background: #eef4fa;
+  outline: 2px solid #6488a8;
+  outline-offset: 5px;
 }
 .citation-link {
   color: #225f91;

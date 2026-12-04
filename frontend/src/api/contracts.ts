@@ -5,6 +5,7 @@ export const eventSchema = z.object({
   ticker: z.string(),
   date: z.string(),
   event_status: z.string(),
+  quarter: z.string().nullable().optional(),
   holding_weight: nullableNumber,
   contribution: nullableNumber,
   contrib_bp: nullableNumber,
@@ -20,6 +21,9 @@ export const pageSchema = z.object({
   start_date: z.string().nullable(),
   end_date: z.string().nullable(),
   source: z.string(),
+  dataset_start_date: z.string().nullable().optional(),
+  dataset_end_date: z.string().nullable().optional(),
+  selection_rules: z.array(z.string()).optional(),
 });
 const priceSchema = z.object({ date: z.string(), value: nullableNumber });
 export type PricePoint = z.infer<typeof priceSchema>;
@@ -40,6 +44,7 @@ export const evidenceSchema = z.object({
   cited: z.boolean(),
   filing_type: z.string().nullable().optional(),
   accepted_at: z.string().nullable().optional(),
+  title: z.string().nullable().optional(),
 });
 export type Evidence = z.infer<typeof evidenceSchema>;
 const filingSchema = z.object({
@@ -47,7 +52,57 @@ const filingSchema = z.object({
   title: z.string(),
   url: z.string().nullable(),
 });
+const integrityMetadata = {
+  candidate_integrity: z
+    .object({
+      status: z.string(),
+      eligible_doc_ids: z.array(z.string()),
+      candidate_count: z.number(),
+      issues: z.array(
+        z.object({
+          doc_id: z.string().nullable(),
+          reason: z.string(),
+          accepted_at: z.string().nullable().optional(),
+        }),
+      ),
+      window_start: z.string(),
+      window_end_exclusive: z.string(),
+    })
+    .nullable()
+    .optional(),
+  temporal_context: z
+    .object({
+      contract_version: z.string(),
+      timezone: z.string(),
+      analysis_as_of: z.string(),
+      analysis_basis: z.string(),
+      window_start: z.string(),
+      window_end_exclusive: z.string(),
+      analysis_price_start: z.string().nullable(),
+      analysis_price_end: z.string().nullable(),
+      analysis_price_count: z.number(),
+      chart_price_count: z.number(),
+      post_event_price_count: z.number(),
+      limitation: z.string(),
+    })
+    .nullable()
+    .optional(),
+  holding_context: z
+    .object({
+      status: z.string(),
+      period: z.string().nullable().optional(),
+      filed: z.string().nullable().optional(),
+      accession: z.string().nullable().optional(),
+      accepted_at: z.string().nullable().optional(),
+      source_url: z.string().nullable().optional(),
+      weight_basis: z.string().optional(),
+    })
+    .nullable()
+    .optional(),
+  evidence_reason: z.string().nullable().optional(),
+};
 export const filingsSchema = z.object({
+  ...integrityMetadata,
   items: z.array(filingSchema),
   window_start: z.string(),
   window_end_exclusive: z.string(),
@@ -68,6 +123,7 @@ export const modelsSchema = z.object({
   notice: z.string(),
 });
 const metadata = {
+  ...integrityMetadata,
   execution_mode: z.enum(["demo", "live"]),
   source: z.string(),
   provider: z.string(),
@@ -87,6 +143,8 @@ export const analysisSchema = z.object({
   ...metadata,
   event: eventSchema,
   prices: z.array(priceSchema),
+  chart_prices: z.array(priceSchema).optional(),
+  analysis_prices: z.array(priceSchema).optional(),
   mode: z.enum(["rag", "baseline"]),
   evidence_status: z.enum(["available", "insufficient"]),
   cause_type: z.enum(["filing", "market", "unknown"]),
