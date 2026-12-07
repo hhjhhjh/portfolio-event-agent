@@ -49,7 +49,27 @@ class LLMConfigurationError(Exception):
 
 
 class LLMError(Exception):
-    pass
+    def __init__(self, message, *, provider=None, upstream_status=None):
+        super().__init__(message)
+        self.provider = provider if provider in ("gemini", "ollama") else None
+        self.upstream_status = upstream_status if type(upstream_status) is int and 100 <= upstream_status <= 599 else None
+
+
+def public_error_details(error, default_message):
+    """Return fixed messages and numeric metadata; never expose upstream error text."""
+    messages = {
+        400: "Gemini가 요청 형식을 거절했습니다. 모델과 요청 설정을 확인하세요.",
+        401: "Gemini 인증과 API 접근 권한을 확인하세요.",
+        403: "Gemini 인증과 API 접근 권한을 확인하세요.",
+        404: "Gemini 모델 이름과 API 경로를 확인하세요.",
+        429: "Gemini 요청 한도에 걸렸습니다. API 사용량과 할당량을 확인하세요.",
+    }
+    if error.provider != "gemini":
+        return {"detail": default_message}
+    message = messages.get(error.upstream_status, "Gemini 응답을 생성하거나 검증하지 못했습니다.")
+    if error.upstream_status in (408, 500, 502, 503, 504):
+        message = "Gemini 서버가 요청을 처리하지 못했습니다. 잠시 후 다시 시도하세요."
+    return {"detail": message, "provider": error.provider, "upstream_status": error.upstream_status}
 
 
 @dataclass(frozen=True)
@@ -73,8 +93,9 @@ def generate(settings: Settings, prompt: str, *, schema: dict | None = None) -> 
             raise LLMConfigurationError("LLM_PROVIDER는 ollama 또는 gemini여야 합니다.")
         if not isinstance(result.text, str) or not result.text.strip():
             raise LLMError("LLM이 빈 응답을 반환했습니다.")
-    except (LLMError, LLMConfigurationError, LLMTimeout):
-        logger.warning("LLM request failed (%.2fs)", monotonic() - started)
+    except (LLMError, LLMConfigurationError, LLMTimeout) as error:
+        logger.warning("LLM request failed provider=%s upstream_status=%s duration=%.2fs",
+                       provider, getattr(error, "upstream_status", None), monotonic() - started)
         raise
     logger.info("LLM request completed provider=%s duration=%.2fs output_tokens=%s",
                 provider, monotonic() - started, output_tokens)
@@ -145,5 +166,12 @@ def _gemini(settings: Settings, prompt: str, schema: dict | None = None) -> tupl
                 usage.candidates_token_count if usage else None)
     except httpx.TimeoutException:
         raise LLMTimeout("Gemini 요청 시간이 초과되었습니다.") from None
-    except (errors.APIError, httpx.HTTPError, ValueError):
-        raise LLMError("Gemini에서 분석 응답을 받지 못했습니다.") from None
+    except errors.APIError as error:
+        raise LLMError("Gemini에서 분석 응답을 받지 못했습니다.", provider="gemini",
+                       upstream_status=getattr(error, "code", None)) from None
+    except httpx.HTTPError as error:
+        response = getattr(error, "response", None)
+        raise LLMError("Gemini에서 분석 응답을 받지 못했습니다.", provider="gemini",
+                       upstream_status=response.status_code if response is not None else None) from None
+    except ValueError:
+        raise LLMError("Gemini 응답 형식 또는 요청 설정을 확인하세요.", provider="gemini") from None

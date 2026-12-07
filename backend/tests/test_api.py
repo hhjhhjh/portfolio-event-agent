@@ -8,8 +8,18 @@ from sqlalchemy.pool import StaticPool
 
 from backend.config import Settings
 from backend.db import Database
-from backend.llm import Generation
+from backend.llm import Generation, LLMError
 from backend.main import create_app, get_generate
+
+
+@pytest.mark.parametrize("upstream_status", [429, None])
+def test_legacy_gemini_failure_does_not_echo_error_payload(api, upstream_status):
+    client, generate = api
+    generate.side_effect = LLMError("private upstream payload", provider="gemini", upstream_status=upstream_status)
+    response = client.post("/events/1/analyze?mode=baseline")
+    assert response.status_code == 502
+    assert response.json()["provider"] == "gemini"
+    assert "private upstream payload" not in response.text
 
 
 @pytest.fixture
