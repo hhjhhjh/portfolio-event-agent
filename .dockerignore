@@ -10,6 +10,7 @@ frontend/dist
 **/*.log
 .codex
 .agents
+.superpowers
 .aws
 
 # Private database exports and local review records

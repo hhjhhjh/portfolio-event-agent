@@ -1,4 +1,4 @@
-"""서버를 켜지 않고 분석 한 건을 돌리는 실행기. 화면(frontend/app.py)과 평가(eval/)가 같이 쓴다.
+"""서버를 켜지 않고 분석 한 건을 돌리는 CLI. 평가(eval/)에서도 사용한다.
 
 서버(main.py 의 analyze_event)와 같은 순서로 같은 함수를 부른다. 다른 점은 모델을 호출할 때마다 고를 수 있다는 것뿐이다.
     python -m backend.rag_local 2026-08-27:NVDA
