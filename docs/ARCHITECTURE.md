@@ -10,6 +10,8 @@ Live 분석과 `rag_local.run()`은 `backend/services/analysis.py`의 공통 서
 
 원본 `backend.main:app`은 기존 클라이언트와 원본 테스트의 동작을 확인하기 위해 보존했습니다. 그 모듈의 옛 RAG 흐름은 새 서비스의 권장 진입점이 아닙니다. 새 서버의 루트 `/events`는 목록 배열 계약을 유지하고 `/events/{id}/analyze?mode=baseline`도 지원합니다. 새 UI는 페이지 정보가 포함된 `/api/v1/events`와 JSON 분석 요청을 사용합니다.
 
+화면은 `frontend/src/`의 React 앱으로 제공합니다. 이전 Streamlit 화면과 전용 의존성·화면 테스트는 제거했습니다. CLI와 평가가 사용하는 백엔드 모듈은 유지합니다. 가져온 시점의 실행 방법은 `docs/original/`과 `eval/README.md`의 역사적 기록이며 현재 실행 안내는 루트 README를 따릅니다.
+
 ## API 계약
 
 | 경로 | 계약 |

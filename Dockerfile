@@ -8,9 +8,8 @@ RUN npm run build
 FROM python:3.13-slim
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 APP_MODE=demo
-COPY backend/requirements.txt ./backend/requirements.txt
-COPY backend/requirements-lock.txt ./backend/requirements-lock.txt
-RUN pip install --no-cache-dir -r backend/requirements.txt -c backend/requirements-lock.txt
+COPY backend/requirements.txt backend/requirements-gemini.txt backend/requirements-lock.txt ./backend/
+RUN pip install --no-cache-dir -r backend/requirements-gemini.txt -c backend/requirements-lock.txt
 COPY backend/ ./backend/
 COPY demo_data/ ./demo_data/
 COPY eval/output/ ./eval/output/

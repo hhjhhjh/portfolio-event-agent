@@ -230,7 +230,7 @@ def test_preserved_pipeline_and_evaluation_files_match_import_manifest():
     from pathlib import Path
     root = Path(__file__).resolve().parents[2]
     manifest = json.loads((root / "docs/original/source-manifest.json").read_text())
-    unchanged = ["backend/import_v2.py", "backend/vectors.py", "frontend/app.py"]
+    unchanged = ["backend/import_v2.py", "backend/vectors.py"]
     unchanged += [name for name in manifest["files"] if name.startswith(("eval/", "dev_data/", "backend/sql/"))]
     for name in unchanged:
         assert hashlib.sha256((root / name).read_bytes()).hexdigest() == manifest["files"][name], name
