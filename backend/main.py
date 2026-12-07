@@ -11,7 +11,7 @@ from backend.analysis import analyze, analyze_rag, rag_functions
 from backend.temporal import candidate_scope, analysis_inputs, evidence_reason
 from backend.config import Settings
 from backend.db import Database, DatabaseConfigurationError, DatabaseSchemaError
-from backend.llm import Generation, LLMConfigurationError, LLMError, embed, generate
+from backend.llm import Generation, LLMConfigurationError, LLMError, embed, generate, public_error_details
 
 
 def get_database(request: Request) -> Database:
@@ -63,7 +63,7 @@ def create_app(settings: Settings | None = None, *, database: Database | None = 
 
     @app.exception_handler(LLMError)
     async def invalid_llm_response(_request: Request, error: LLMError):
-        return JSONResponse(status_code=502, content={"detail": str(error)})
+        return JSONResponse(status_code=502, content=public_error_details(error, str(error)))
 
     @app.get("/health")
     def health(request: Request):

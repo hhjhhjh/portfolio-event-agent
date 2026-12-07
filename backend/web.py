@@ -15,7 +15,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from backend.config import Settings
 from backend.db import Database, DatabaseConfigurationError, DatabaseSchemaError
-from backend.llm import LLMConfigurationError, LLMError
+from backend.llm import LLMConfigurationError, LLMError, public_error_details
 from backend.schemas import (AnalysisRequest, AnalysisResponse, EventPage, EventRow,
     PricesResponse, QuestionRequest, QuestionResponse, HealthResponse, ModelsResponse,
     FilingsResponse, EvaluationSummary, EvaluationResults)
@@ -123,7 +123,7 @@ def create_workspace(settings=None, *, database=None, generate_text=None, embed_
 
     @app.exception_handler(LLMError)
     async def model_error(request, error):
-        return JSONResponse(status_code=502, content={"detail": "LLM 응답을 생성하거나 검증하지 못했습니다."})
+        return JSONResponse(status_code=502, content=public_error_details(error, "LLM 응답을 생성하거나 검증하지 못했습니다."))
 
     api = APIRouter()
 

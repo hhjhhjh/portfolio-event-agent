@@ -170,6 +170,21 @@ def test_live_timeout_is_sanitized(error, status):
         assert "sensitive input" not in result.text
 
 
+@pytest.mark.parametrize("upstream_status", [429, 503, 400, 403])
+def test_live_provider_failure_exposes_safe_status_and_actionable_message(upstream_status):
+    from backend.llm import LLMError
+    db, _ = live_database()
+    error = LLMError("private upstream payload", provider="gemini", upstream_status=upstream_status)
+    with TestClient(create_workspace(Settings(), database=db, generate_text=Mock(side_effect=error),
+        embed_text=Mock(return_value=[1.] + [0.] * 1023))) as client:
+        result = client.post("/api/v1/events/event/analyze", json={})
+        assert result.status_code == 502
+        body = result.json()
+        assert body["provider"] == "gemini" and body["upstream_status"] == upstream_status
+        assert "private upstream payload" not in result.text
+        assert "Gemini" in body["detail"]
+
+
 def test_request_model_selection_never_mutates_shared_settings():
     from backend.services.analysis import selected_settings
     original = Settings(llm_provider="ollama", ollama_model="local", gemini_model="cloud")

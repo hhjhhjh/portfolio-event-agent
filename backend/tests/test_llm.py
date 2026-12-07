@@ -127,3 +127,27 @@ def test_gemini_recovers_from_temporary_errors_with_bounded_retries(
         with pytest.raises(LLMError):
             generate(settings, "test prompt")
     assert len(calls) == expected_calls
+
+
+@pytest.mark.parametrize("status", [429, 503, 400, 403, None, "private upstream input"])
+def test_gemini_retains_only_numeric_status_and_never_logs_upstream_payload(monkeypatch, caplog, status):
+    class ProviderError(Exception):
+        def __init__(self):
+            super().__init__("private upstream input fake-key")
+            self.code = status
+
+    client = MagicMock()
+    client.__enter__.return_value.models.generate_content.side_effect = ProviderError()
+    genai = SimpleNamespace(Client=Mock(return_value=client), errors=SimpleNamespace(APIError=ProviderError),
+        types=SimpleNamespace(HttpOptions=dict, HttpRetryOptions=dict, GenerateContentConfig=dict))
+    monkeypatch.setitem(sys.modules, "google", SimpleNamespace(genai=genai))
+    monkeypatch.setitem(sys.modules, "google.genai", genai)
+    with caplog.at_level("WARNING"), pytest.raises(LLMError) as caught:
+        generate(Settings(llm_provider="gemini", gemini_api_key="fake-key", gemini_model="mock-model"), "private prompt")
+    assert caught.value.provider == "gemini"
+    assert caught.value.upstream_status == (status if type(status) is int else None)
+    assert "private upstream input" not in str(caught.value) + caplog.text
+    assert "fake-key" not in str(caught.value) + caplog.text
+    assert "private prompt" not in caplog.text
+    if type(status) is int:
+        assert f"upstream_status={status}" in caplog.text
